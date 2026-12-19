@@ -72,6 +72,7 @@
 .especial { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--led); }
 .dia-inteiro { margin-top: 4px; font-size: 13.5px; color: var(--text-2); }
 .resumo { margin-top: 6px; font-size: 13.5px; color: var(--text-2); }
+.pendentes-btn { display: block; margin-top: 2px; min-height: 44px; font-size: 14px; color: var(--text-2); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; text-align: left; }
 .esquecidos { margin-top: 8px; min-height: 36px; display: inline-flex; align-items: center; font-size: 14px; color: var(--led-soft); text-decoration: underline; text-underline-offset: 3px; }
 .hoje .tl-rolagem { grid-area: tl; }
 
@@ -275,6 +276,18 @@
 .semana-dia.passado .semana-cab { border-bottom: 1px solid var(--rule); min-height: 48px; align-items: center; }
 .semana-dia.passado .semana-nome { color: var(--text-2); font-size: 15.5px; }
 .semana-dia.passado .semana-sub { color: var(--text-3); }
+
+/* ---------------------------------------------------------------- pendentes */
+.pendentes-grupo + .pendentes-grupo { margin-top: 22px; }
+.pendentes-titulo { font-size: 15px; font-weight: 650; color: var(--text-2); padding-bottom: 8px; border-bottom: 1px solid var(--rule-2); }
+.pendentes-lista { list-style: none; }
+.pendente { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.pendente-texto { display: flex; flex-direction: column; min-width: 0; }
+.pendente-nome { font-size: 16px; font-weight: 600; }
+.pendente-sub { font-size: 13.5px; color: var(--text-2); }
+.pendente-valor { font-size: 17px; font-weight: 700; font-stretch: 90%; }
+.pendente-acoes { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.pendente-acoes .btn-primario, .pendente-acoes .btn-secundario { min-height: 44px; padding: 0 20px; }
 
 /* ---------------------------------------------------------------- listas e telas de texto */
 .tela-lista, .tela-cliente, .tela-ajustes { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 16px 32px; overscroll-behavior: contain; }

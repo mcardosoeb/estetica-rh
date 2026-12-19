@@ -118,6 +118,7 @@ export function fraseDia(data: DataLocal, hoje: DataLocal): string {
   const n = diasEntre(hoje, data);
   if (n === 0) return 'hoje';
   if (n === 1) return 'amanhã';
+  if (n === -1) return 'ontem';
   const nome = DIAS_FRASE[diaSemana(data)];
   if (n > 1 && n < 7) return nome;
   const [, , d] = partesData(data);

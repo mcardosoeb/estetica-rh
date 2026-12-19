@@ -5,6 +5,7 @@ import { FolhaDetalhe } from '@/folhas/Detalhe';
 import { FolhaEditarCliente } from '@/folhas/EditarCliente';
 import { FolhaFinalizar } from '@/folhas/Finalizar';
 import { FluxoMarcar } from '@/folhas/Marcar';
+import { FolhaPendentes } from '@/folhas/Pendentes';
 import { FolhaProcedimento } from '@/folhas/Procedimento';
 
 /** Qual folha está aberta. */
@@ -19,5 +20,6 @@ export function Folhas() {
     case 'procedimento': return <FolhaProcedimento id={folha.id} />;
     case 'editar-cliente': return <FolhaEditarCliente id={folha.id} />;
     case 'nova-cliente': return <FolhaEditarCliente id={null} />;
+    case 'pendentes': return <FolhaPendentes />;
   }
 }

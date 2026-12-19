@@ -91,6 +91,24 @@ test('marcar num espaço livre da linha do tempo', async ({ page }) => {
   await expect(page.locator('.aviso')).toContainText('Marcado:');
 });
 
+test('pendentes: receber um pagamento antigo e finalizar o que ficou para trás', async ({ page }) => {
+  await abrirHoje(page);
+  await page.locator('.pendentes-btn').click();
+  const folha = page.getByRole('dialog');
+  const aReceber = folha.locator('.pendente').filter({ has: page.locator('.pendente-valor') }).first();
+  const nome = (await aReceber.locator('.pendente-nome').textContent())!.split(' ')[0];
+  await aReceber.getByRole('button', { name: 'Pix' }).click();
+  await expect(page.locator('.aviso')).toContainText(`de ${nome} recebido`);
+  const esquecido = folha.locator('.pendente').filter({ has: page.getByRole('button', { name: 'Finalizar' }) }).first();
+  if (await esquecido.count()) {
+    const quem = (await esquecido.locator('.pendente-nome').textContent())!.split(' ')[0];
+    await esquecido.getByRole('button', { name: 'Finalizar' }).click();
+    await expect(folha).toContainText('Não foi iniciado');
+    await folha.getByRole('button', { name: 'Dinheiro', exact: true }).click();
+    await expect(page.locator('.aviso')).toContainText(`${quem} finalizada`);
+  }
+});
+
 const TELAS = ['/', '/agenda', '/clientes', '/ajustes', '/ajustes/procedimentos'];
 
 test('as telas abrem sem erros, sem rolagem para o lado e com alvos de toque grandes', async ({ page }) => {
@@ -103,7 +121,7 @@ test('as telas abrem sem erros, sem rolagem para o lado e com alvos de toque gra
     const largura = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(largura[0], `rolagem para o lado em ${url}`).toBeLessThanOrEqual(largura[1]);
     const pequenos = await page.evaluate(() => {
-      const alvos = document.querySelectorAll<HTMLElement>('.aba, .marcar, .btn-primario, .btn-secundario, .chip, .icon-btn, .escolha, .pagamento');
+      const alvos = document.querySelectorAll<HTMLElement>('.aba, .marcar, .btn-primario, .btn-secundario, .chip, .icon-btn, .escolha, .pagamento, .pendentes-btn, .livre, .doca-livre');
       return [...alvos]
         .filter(el => el.offsetParent !== null)
         .map(el => ({ texto: el.textContent?.trim().slice(0, 30), altura: el.getBoundingClientRect().height }))

@@ -71,5 +71,7 @@ describe('textos de data e hora', () => {
     expect(fraseDia('2026-12-16', '2026-12-16')).toBe('hoje');
     expect(fraseDia('2026-12-18', '2026-12-16')).toBe('sexta');
     expect(fraseDia('2026-12-24', '2026-12-16')).toBe('quinta, dia 24');
+    expect(fraseDia('2026-12-15', '2026-12-16')).toBe('ontem');
+    expect(fraseDia('2026-12-12', '2026-12-16')).toBe('sábado, dia 12');
   });
 });

@@ -406,6 +406,13 @@ export function perfilCliente(db: Banco, id: string): ClienteDTO | null {
   };
 }
 
+/** Atendimentos de dias anteriores que ficaram sem finalizar nem marcar falta. */
+export function semFinalizar(db: Banco, agoraMs: number): AtendimentoDTO[] {
+  const inicioDeHoje = isoDe(deLocal(paraLocal(agoraMs).data, 0));
+  return (db.prepare(`${SELECT_AT} WHERE a.status IN ('marcado', 'em_atendimento') AND a.fim <= ? ORDER BY a.inicio DESC LIMIT 60`)
+    .all(inicioDeHoje) as AtLinha[]).map(x => paraDTO(x));
+}
+
 /** Atendimentos finalizados e ainda não pagos (de qualquer dia). */
 export function aReceber(db: Banco): AtendimentoDTO[] {
   return (db.prepare(`${SELECT_AT} WHERE a.status = 'finalizado' AND a.pago_em IS NULL ORDER BY a.inicio DESC`).all() as AtLinha[]).map(x => paraDTO(x));

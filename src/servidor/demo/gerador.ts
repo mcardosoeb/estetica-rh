@@ -508,6 +508,18 @@ export function gerarDemo(db: Banco, agoraRealMs: number, tipo: TipoDemo = 'comu
       });
     }
 
+    // ela esqueceu de finalizar um atendimento no último dia útil (aparece em Pendentes)
+    let ultimoUtil = somarDias(local.data, -1);
+    while (diaSemana(ultimoUtil) === 0 || leds.has(ultimoUtil)) ultimoUtil = somarDias(ultimoUtil, -1);
+    const especiais = [ctx.cliId.carla, ctx.cliId.patricia, ctx.cliId.juliana];
+    const esquecido = db.prepare(`SELECT id FROM atendimentos WHERE status = 'finalizado' AND inicio >= ? AND inicio < ?
+      AND cliente_id NOT IN (?, ?, ?) ORDER BY inicio DESC LIMIT 1`)
+      .get(isoDe(deLocal(ultimoUtil, 0)), isoDe(deLocal(ultimoUtil, 24 * 60)), ...especiais) as { id: string } | undefined;
+    if (esquecido) {
+      db.prepare(`UPDATE atendimentos SET status = 'marcado', real_inicio = NULL, real_fim = NULL, medicao_valida = NULL,
+        valor = NULL, pagamento = NULL, pago_em = NULL WHERE id = ?`).run(esquecido.id);
+    }
+
     // despesas dos últimos dois meses
     for (let m = 0; m < 3; m++) {
       const base = somarDias(local.data, -m * 30);

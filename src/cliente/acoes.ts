@@ -70,10 +70,10 @@ export function useAcoes() {
     return true;
   }, [mudar, fechar, iniciar, avisar, desfazer]);
 
-  const faltou = useCallback(async (a: Alvo) => {
+  const faltou = useCallback(async (a: Alvo, opcoes: { fecharFolha?: boolean } = {}) => {
     const r = await mudar(() => agir(a.id, { acao: 'faltou' }));
     if (!r) return;
-    fechar();
+    if (opcoes.fecharFolha !== false) fechar();
     avisar({ texto: `${primeiroNome(a.cliente)} marcada como falta.`, acoes: [{ rotulo: 'Desfazer', fazer: () => void desfazer(a.id, r.desfazer) }] });
   }, [mudar, fechar, avisar, desfazer]);
 

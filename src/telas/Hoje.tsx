@@ -6,6 +6,7 @@ import { useDados } from '@/cliente/api';
 import { useAgora, useApp } from '@/cliente/app';
 import { rascunhoVazio } from '@/cliente/rascunho';
 import { pxPorMinuto, useLargura } from '@/cliente/telas';
+import { reais } from '@/lib/dinheiro';
 import { lerDia, textoAtraso, textoResumo } from '@/lib/dia';
 import { totalLivre } from '@/lib/horarios';
 import { duracaoTexto, hh, minutosTexto, paraLocal } from '@/lib/tempo';
@@ -13,6 +14,7 @@ import { plural, primeiroNome } from '@/lib/texto';
 import type { AtendimentoDTO, DiaDTO } from '@/lib/tipos';
 import { Icone } from '@/componentes/Icone';
 import { LinhaDoTempo } from '@/componentes/LinhaDoTempo';
+import type { PendentesDTO } from '@/folhas/Pendentes';
 import { AvisoSemInternet, Carregando, ErroTela } from '@/componentes/Estados';
 
 export function TelaHoje() {
@@ -20,6 +22,7 @@ export function TelaHoje() {
   const agora = useAgora();
   const local = paraLocal(agora);
   const { dados: dia, erro, doCache, quando, recarregar } = useDados<DiaDTO>(estado ? `/api/dia?data=${local.data}` : null);
+  const { dados: pendentes } = useDados<PendentesDTO>(estado ? '/api/pendentes' : null);
   const largura = useLargura();
   const acoes = useAcoes();
 
@@ -51,6 +54,9 @@ export function TelaHoje() {
               : `${leitura.esquecidos.length} ${plural(leitura.esquecidos.length, 'atendimento ficou', 'atendimentos ficaram')} sem finalizar`}
           </button>
         )}
+        {pendentes && (pendentes.semFinalizar.length > 0 || pendentes.aReceber.length > 0) && (
+          <button className="pendentes-btn" onClick={() => abrir({ tipo: 'pendentes' })}>{textoPendentes(pendentes)}</button>
+        )}
         {doCache && <AvisoSemInternet quando={quando} />}
       </div>
       {!dia.expediente && dia.atendimentos.length === 0 && dia.compromissos.length === 0 ? (
@@ -73,6 +79,13 @@ export function TelaHoje() {
       )}
     </div>
   );
+}
+
+function textoPendentes(p: PendentesDTO): string {
+  const partes: string[] = [];
+  if (p.semFinalizar.length) partes.push(`${p.semFinalizar.length} sem finalizar`);
+  if (p.aReceber.length) partes.push(`${reais(p.aReceber.reduce((t, a) => t + (a.valor ?? a.preco), 0))} a receber`);
+  return `Pendentes: ${partes.join(', ')}`;
 }
 
 function Doca({ leitura, agoraMin, livres, livreRestante, onFinalizar, onIniciar, onAbrir, onLivre }: {

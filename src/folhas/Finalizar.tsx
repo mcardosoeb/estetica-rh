@@ -11,7 +11,7 @@ import { useAgora, useApp } from '@/cliente/app';
 import { centavosDeTexto, reais } from '@/lib/dinheiro';
 import { lerDia } from '@/lib/dia';
 import type { AvaliacaoFim } from '@/lib/duracao';
-import { hh, paraLocal } from '@/lib/tempo';
+import { fraseDia, hh, paraLocal } from '@/lib/tempo';
 import { primeiroNome } from '@/lib/texto';
 import type { AtendimentoDTO, DiaDTO, Pagamento } from '@/lib/tipos';
 import { Folha } from '@/componentes/Folha';
@@ -25,8 +25,13 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
   const agora = useAgora();
   const local = paraLocal(agora);
   const [horarios, setHorarios] = useState<{ inicio: number; fim: number } | null>(null);
-  const url = horarios ? `/api/atendimentos/${id}?real_inicio=${horarios.inicio}&real_fim=${horarios.fim}` : `/api/atendimentos/${id}`;
-  const { dados } = useDados<Detalhe>(url);
+  const { dados: base } = useDados<Detalhe>(`/api/atendimentos/${id}`);
+  // ficou aberto desde outro dia: considera o tempo previsto (ela pode corrigir)
+  const b = base?.atendimento;
+  const ficouAberto = !!b && b.status === 'em_atendimento' && b.data !== local.data && b.realInicio != null;
+  const efetivos = horarios ?? (ficouAberto ? { inicio: b.realInicio!, fim: b.realInicio! + (b.fim - b.inicio) } : null);
+  const { dados: comHorarios } = useDados<Detalhe>(efetivos ? `/api/atendimentos/${id}?real_inicio=${efetivos.inicio}&real_fim=${efetivos.fim}` : null);
+  const dados = efetivos ? (comHorarios ?? base) : base;
   const { dados: dia } = useDados<DiaDTO>(`/api/dia?data=${local.data}`);
   const acoes = useAcoes();
   const [valorTexto, setValorTexto] = useState<string | null>(null);
@@ -49,8 +54,8 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
   const preco = valor ?? a.valor ?? a.preco;
   const ehHoje = a.data === local.data;
   const naoIniciado = a.realInicio == null;
-  const inicioReal = horarios?.inicio ?? a.realInicio;
-  const fimReal = horarios?.fim ?? (a.status === 'em_atendimento' && ehHoje ? Math.floor(local.min) : null);
+  const inicioReal = efetivos?.inicio ?? a.realInicio;
+  const fimReal = efetivos?.fim ?? (a.status === 'em_atendimento' && ehHoje ? Math.floor(local.min) : null);
   const previa = dados?.previa;
 
   const enviar = async (pagamento: Pagamento) => {
@@ -59,8 +64,8 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
     const ok = await acoes.finalizar(a, {
       valor: preco,
       pagamento,
-      realInicio: horarios?.inicio ?? null,
-      realFim: horarios?.fim ?? null,
+      realInicio: efetivos?.inicio ?? null,
+      realFim: efetivos?.fim ?? null,
       lembrarMaisRapido: previa?.lembrarMaisRapido && lembrar ? previa.lembrarMaisRapido : null,
       atualizarPara: previa?.perguntarAtualizar && atualizar ? previa.perguntarAtualizar : null,
     }, { proxima: proxima && proxima.id !== a.id ? proxima : null, iniciarDepois: depois });
@@ -78,9 +83,10 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
     <Folha titulo={`Finalizar ${nome}`} onFechar={fechar} classe="folha-finalizar">
       {depois && <p className="folha-contexto">Depois, {primeiroNome(depois.cliente)} começa.</p>}
       <p className="folha-lead">
-        {a.rotulo}.{' '}
+        {a.rotulo}{ehHoje ? '' : `, ${fraseDia(a.data, local.data)}`}.{' '}
         {inicioReal != null && fimReal != null ? `Das ${hh(inicioReal)} às ${hh(fimReal)}, ${Math.max(0, Math.round(fimReal - inicioReal))} min.` : naoIniciado ? `Marcado das ${hh(a.inicio)} às ${hh(a.fim)}. Não foi iniciado.` : ''}
       </p>
+      {ficouAberto && !horarios && <p className="folha-nota">Ficou aberto. Considerei o tempo previsto; se foi diferente, corrija os horários.</p>}
 
       <div className="linha-valor">
         <span className="valor-rotulo">Valor</span>
@@ -126,7 +132,7 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
           <button className="link-btn" onClick={() => setHorarios(null)}>Usar os horários registrados</button>
         </div>
       ) : (
-        <button className="link-btn" onClick={() => setHorarios({ inicio: a.realInicio ?? a.inicio, fim: fimReal ?? a.fim })}>{naoIniciado ? 'Informar os horários' : 'Corrigir horários'}</button>
+        <button className="link-btn" onClick={() => setHorarios({ inicio: inicioReal ?? a.inicio, fim: fimReal ?? a.fim })}>{naoIniciado ? 'Informar os horários' : 'Corrigir horários'}</button>
       )}
     </Folha>
   );

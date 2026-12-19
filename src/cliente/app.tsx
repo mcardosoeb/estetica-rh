@@ -30,7 +30,8 @@ export type Folha =
   | { tipo: 'marcar' }
   | { tipo: 'procedimento'; id: string | null }
   | { tipo: 'editar-cliente'; id: string }
-  | { tipo: 'nova-cliente' };
+  | { tipo: 'nova-cliente' }
+  | { tipo: 'pendentes' };
 
 interface Contexto {
   estado: EstadoApp | null;
