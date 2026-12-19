@@ -1,0 +1,32 @@
+# Encaixe: agenda da esteticista
+
+App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Google Agenda dela
+(não substitui). Interface toda em português do Brasil. Leia também AGENTS.md (Next.js 16 tem mudanças).
+
+## Comandos
+- `npm run dev`: desenvolvimento (http://localhost:3000, abre a demonstração)
+- `npm test`: testes das regras (Vitest)
+- `npm run typecheck` e `npm run lint`
+- `npm run build` e `npm start`: produção
+- `npm run test:e2e`: testes de interface (Playwright)
+- `npm run capturas`: capturas de tela nos 4 tamanhos
+
+## Decisões
+- Next.js 16 (App Router, sem Cache Components) + TypeScript, better-sqlite3, CSS próprio com tokens (sem Tailwind).
+- Bancos separados por mundo: `demo.db` (fictício), `real.db` e `sistema.db` (sessões e conexões Google). Nunca misturar.
+- Dinheiro em centavos. Horas no banco em UTC (ISO); regras usam data local + minutos desde a meia-noite em America/Sao_Paulo (`src/lib/tempo.ts`).
+- Regras puras em `src/lib` (testadas); acesso a banco em `src/servidor`; rotas finas em `src/app/api`.
+- Duração sugerida (`src/lib/duracao.ts`): tempo salvo > mediana dos últimos 5 reais (3+) > tempo médio. Mais rápida: lembra sozinho (visível no Finalizar). Mais lenta: pergunta.
+- Google Agenda: OAuth próprio, escopos `calendar.calendarlist.readonly` + `calendar.events.owned`, id do evento = id do atendimento, propriedades privadas, `sendUpdates=none`, syncToken (410 = sincronização completa).
+- Nome do app provisório em `src/lib/config.ts` (APP.nome).
+
+## Regras
+- Nunca alterar nem apagar eventos do Google que o app não criou sem ação clara dela. Nunca enviar convites ou e-mails às clientes.
+- Reiniciar a demonstração só apaga `demo.db`. Nunca toca em dados reais nem no Google.
+- Segredos só em variáveis de ambiente (`.env.example`). Tokens do Google criptografados (AES-256-GCM).
+- Não registrar dados de clientes em logs (só ids, contagens e códigos: `src/servidor/log.ts`).
+- Toda entrada da API passa por zod (`src/servidor/validacao.ts`); mudanças exigem mesma origem.
+- O repositório é público: nada de e-mails, credenciais ou dados reais em commits.
+- Nada pago e nenhuma publicação no Railway sem autorização do dono.
+- Fora do escopo: WhatsApp, lembretes, agendamento pela cliente, anamnese, fotos, estoque, pacotes, notas fiscais, equipe, IA, voz.
+- Texto de interface curto e direto ("Marcar", "Finalizar", "Faltou"); nada de "em breve".

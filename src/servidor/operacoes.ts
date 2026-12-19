@@ -1,0 +1,113 @@
+/**
+ * O que cada rota da API faz, sem HTTP no meio (assim dá para testar direto).
+ */
+import { APP } from '@/lib/config';
+import { inicioSemana, isoDe, paraLocal, somarDias, type DataLocal } from '@/lib/tempo';
+import type { AtendimentoDTO, DiaLivreDTO, EstadoDTO, SemanaDTO } from '@/lib/tipos';
+import {
+  cancelar, corrigirHorarios, criarAtendimento, desfazerMarcacao, editarObservacao, ErroAgenda, faltou, finalizar, iniciar,
+  previaFim, receber, remarcar, restaurar, type Conflito, type Foto,
+} from './acoes';
+import { diaLivre, montarDia, obterAtendimento, proximosDiasLivres } from './agenda';
+import type { Contexto } from './api';
+import { ambiente } from './ambiente';
+import { estadoGoogle } from './google/conexao';
+import { tokenAleatorio } from './ids';
+import { tipoDemo } from './relogio';
+import type { AcaoAtendimento, esquemaNovoAtendimento } from './validacao';
+import type { z } from 'zod';
+
+/* ------------------------------------------------------------------ estado geral */
+
+export function estado(ctx: Contexto): EstadoDTO & { tipoDemo: 'comum' | 'led' | null; demoAberta: boolean } {
+  const avisos = ctx.db.prepare('SELECT id, texto FROM avisos WHERE lido = 0 ORDER BY id DESC LIMIT 5').all() as { id: number; texto: string }[];
+  return {
+    mundo: ctx.mundo,
+    nomeApp: APP.nome,
+    usuario: ctx.email,
+    demoSimulada: ctx.simulada,
+    google: estadoGoogle(ctx.mundo, ctx.db),
+    agora: ctx.agora,
+    avisos,
+    tipoDemo: ctx.mundo === 'demo' ? tipoDemo(ctx.db) : null,
+    demoAberta: ambiente.demoAberta,
+  };
+}
+
+export function dia(ctx: Contexto, data?: DataLocal | null) {
+  return montarDia(ctx.db, data ?? paraLocal(ctx.agora).data, ctx.agora);
+}
+
+export function semana(ctx: Contexto, inicio?: DataLocal | null): SemanaDTO {
+  const hoje = paraLocal(ctx.agora).data;
+  const seg = inicioSemana(inicio ?? hoje);
+  return { inicio: seg, hoje, agora: ctx.agora, dias: Array.from({ length: 7 }, (_, i) => montarDia(ctx.db, somarDias(seg, i), ctx.agora)) };
+}
+
+export function horarios(ctx: Contexto, o: { dias?: number; ignorar?: string | null; aPartir?: DataLocal | null; data?: DataLocal | null }): { dias: DiaLivreDTO[] } {
+  if (o.data) return { dias: [diaLivre(ctx.db, ctx.agora, o.data, { ignorar: o.ignorar })] };
+  return { dias: proximosDiasLivres(ctx.db, ctx.agora, Math.min(Math.max(o.dias ?? 7, 1), 21), { ignorar: o.ignorar, aPartir: o.aPartir ?? undefined }) };
+}
+
+/* ------------------------------------------------------------------ desfazer */
+
+type Desfazer = { tipo: 'marcacao' } | { tipo: 'foto'; foto: Foto };
+
+function guardarDesfazer(ctx: Contexto, atendimentoId: string, d: Desfazer): string {
+  const token = tokenAleatorio(18);
+  ctx.db.prepare('INSERT INTO desfazer (token, atendimento_id, dados, criado_em) VALUES (?, ?, ?, ?)').run(token, atendimentoId, JSON.stringify(d), isoDe(ctx.agora));
+  ctx.db.prepare('DELETE FROM desfazer WHERE criado_em < ?').run(isoDe(ctx.agora - 86400000));
+  return token;
+}
+
+function aplicarDesfazer(ctx: Contexto, id: string, token: string): void {
+  const r = ctx.db.prepare('SELECT dados FROM desfazer WHERE token = ? AND atendimento_id = ?').get(token, id) as { dados: string } | undefined;
+  if (!r) throw new ErroAgenda('desfazer', 'Não dá mais para desfazer essa mudança.', 410);
+  ctx.db.prepare('DELETE FROM desfazer WHERE token = ?').run(token);
+  const d = JSON.parse(r.dados) as Desfazer;
+  if (d.tipo === 'marcacao') desfazerMarcacao(ctx.db, id, ctx.agora);
+  else restaurar(ctx.db, id, d.foto, ctx.agora);
+}
+
+/* ------------------------------------------------------------------ marcar e agir */
+
+export interface RespostaAtendimento {
+  atendimento: AtendimentoDTO | null;
+  conflitos: Conflito[];
+  desfazer: string | null;
+}
+
+export function marcar(ctx: Contexto, e: z.infer<typeof esquemaNovoAtendimento>): RespostaAtendimento {
+  const r = criarAtendimento(ctx.db, ctx.mundo, e, ctx.agora);
+  if (r.conflitos.length && !r.atendimento) return { atendimento: null, conflitos: r.conflitos, desfazer: null };
+  return { atendimento: r.atendimento, conflitos: r.conflitos, desfazer: r.repetido ? null : guardarDesfazer(ctx, e.id, { tipo: 'marcacao' }) };
+}
+
+export function agir(ctx: Contexto, id: string, a: AcaoAtendimento): RespostaAtendimento {
+  const db = ctx.db;
+  let foto: Foto | null = null;
+  switch (a.acao) {
+    case 'iniciar': foto = iniciar(db, id, ctx.agora); break;
+    case 'finalizar': foto = finalizar(db, id, a, ctx.agora); break;
+    case 'faltou': foto = faltou(db, id, ctx.agora); break;
+    case 'cancelar': foto = cancelar(db, id, ctx.agora); break;
+    case 'remarcar': {
+      const r = remarcar(db, id, a, ctx.agora);
+      if (r.conflitos.length) return { atendimento: obterAtendimento(db, id), conflitos: r.conflitos, desfazer: null };
+      foto = r.antes;
+      break;
+    }
+    case 'corrigir': foto = corrigirHorarios(db, id, a.realInicio, a.realFim, ctx.agora); break;
+    case 'receber': foto = receber(db, id, a.pagamento, ctx.agora); break;
+    case 'observacao': editarObservacao(db, id, a.observacao, ctx.agora); break;
+    case 'desfazer': aplicarDesfazer(ctx, id, a.token); break;
+  }
+  return { atendimento: obterAtendimento(db, id), conflitos: [], desfazer: foto ? guardarDesfazer(ctx, id, { tipo: 'foto', foto }) : null };
+}
+
+export function detalhe(ctx: Contexto, id: string, o: { realInicio?: number | null; realFim?: number | null } = {}) {
+  const atendimento = obterAtendimento(ctx.db, id);
+  if (!atendimento) throw new ErroAgenda('nao_encontrado', 'Esse atendimento não existe mais.', 404);
+  const podeFinalizar = ['marcado', 'em_atendimento', 'faltou'].includes(atendimento.status);
+  return { atendimento, previa: podeFinalizar ? previaFim(ctx.db, id, ctx.agora, o.realInicio, o.realFim) : null };
+}

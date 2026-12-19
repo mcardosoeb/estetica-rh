@@ -1,0 +1,158 @@
+/** Formatos que o servidor devolve para as telas. Minutos são sempre "desde a meia-noite local do dia". */
+import type { ExpedienteDia, Intervalo } from './horarios';
+import type { StatusAtendimento } from './dia';
+import type { FonteDuracao } from './duracao';
+
+export type Pagamento = 'pix' | 'dinheiro' | 'cartao' | 'depois';
+export type SyncGoogle = 'local' | 'pendente' | 'ok' | 'erro';
+export type Mundo = 'demo' | 'real';
+
+export const NOMES_PAGAMENTO: Record<Pagamento, string> = {
+  pix: 'Pix',
+  dinheiro: 'Dinheiro',
+  cartao: 'Cartão',
+  depois: 'Pagar depois',
+};
+
+export interface ProcedimentoDTO {
+  id: string;
+  nome: string;
+  preco: number;
+  tempoMedio: number;
+  ativo: boolean;
+  usos: number;
+}
+
+export interface AtendimentoDTO {
+  id: string;
+  clienteId: string;
+  cliente: string;
+  procedimentos: { id: string; nome: string }[];
+  rotulo: string;
+  chave: string;
+  data: string;
+  inicio: number;
+  fim: number;
+  status: StatusAtendimento;
+  realInicio: number | null;
+  realFim: number | null;
+  medicaoValida: boolean | null;
+  preco: number;
+  valor: number | null;
+  pagamento: Pagamento | null;
+  pago: boolean;
+  duracaoSugerida: number | null;
+  google: SyncGoogle;
+  googleErro: string | null;
+  convertido: boolean;
+  observacao: string | null;
+}
+
+export interface CompromissoDTO {
+  id: string;
+  titulo: string;
+  inicio: number;
+  fim: number;
+  livre: boolean;
+  recorrente: boolean;
+}
+
+export interface DiaInteiroDTO {
+  id: string;
+  titulo: string;
+  livre: boolean;
+}
+
+export interface DiaDTO {
+  data: string;
+  nome: string;
+  hoje: boolean;
+  passado: boolean;
+  expediente: ExpedienteDia | null;
+  especial: string | null;
+  atendimentos: AtendimentoDTO[];
+  compromissos: CompromissoDTO[];
+  diaInteiro: DiaInteiroDTO[];
+  livres: Intervalo[];
+  menor: number;
+  agora: number;
+  agoraMin: number | null;
+}
+
+export interface SemanaDTO {
+  inicio: string;
+  hoje: string;
+  agora: number;
+  dias: DiaDTO[];
+}
+
+export interface HabitualDTO {
+  chave: string;
+  procedimentos: { id: string; nome: string }[];
+  rotulo: string;
+  minutos: number;
+  motivo: string;
+  fonte: FonteDuracao;
+}
+
+export interface ClienteResumoDTO {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  ultimo: string | null;
+  habitual: HabitualDTO | null;
+}
+
+export interface TempoClienteDTO {
+  chave: string;
+  rotulo: string;
+  minutos: number;
+  origem: 'manual' | 'mais_rapido' | 'mediana';
+  tempoMedio: number;
+}
+
+export interface ClienteDTO extends ClienteResumoDTO {
+  observacao: string | null;
+  tempos: TempoClienteDTO[];
+  historico: AtendimentoDTO[];
+  totais: { atendimentos: number; faltas: number; gasto: number; aReceber: number };
+}
+
+export interface SugestaoDTO {
+  minutos: number;
+  motivo: string;
+  fonte: FonteDuracao;
+  chave: string;
+  tempoMedio: number;
+}
+
+export interface DiaLivreDTO {
+  data: string;
+  rotulo: string;
+  frase: string;
+  folga: boolean;
+  livres: Intervalo[];
+  ocupados: { inicio: number; fim: number; quem: string }[];
+  menor: number;
+}
+
+export interface GoogleEstadoDTO {
+  configurado: boolean;
+  conectado: boolean;
+  email: string | null;
+  calendario: string | null;
+  estado: 'ok' | 'reconectar' | null;
+  pendentes: number;
+  comErro: number;
+  ultimaSync: string | null;
+}
+
+export interface EstadoDTO {
+  mundo: Mundo;
+  nomeApp: string;
+  usuario: string | null;
+  demoSimulada: boolean;
+  google: GoogleEstadoDTO;
+  agora: number;
+  avisos: { id: number; texto: string }[];
+}

@@ -1,0 +1,63 @@
+/** Pequenas regras de texto em português usadas em várias telas. */
+
+export function semAcento(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+export function primeiroNome(nome: string): string {
+  return nome.trim().split(/\s+/)[0] ?? nome;
+}
+
+/** "Patrícia Andrade" -> "Patrícia A." */
+export function nomeCurto(nome: string): string {
+  const partes = nome.trim().split(/\s+/);
+  if (partes.length < 2) return partes[0] ?? nome;
+  return `${partes[0]} ${partes[partes.length - 1][0]}.`;
+}
+
+/** ["9h", "14h", "15h30"] -> "9h, 14h ou 15h30" */
+export function listaOu(itens: string[]): string {
+  return juntar(itens, 'ou');
+}
+
+/** ["Ana", "Luana"] -> "Ana e Luana" */
+export function listaE(itens: string[]): string {
+  return juntar(itens, 'e');
+}
+
+function juntar(itens: string[], conector: string): string {
+  if (itens.length <= 1) return itens[0] ?? '';
+  return `${itens.slice(0, -1).join(', ')} ${conector} ${itens[itens.length - 1]}`;
+}
+
+export function plural(n: number, um: string, varios: string): string {
+  return n === 1 ? um : varios;
+}
+
+/** Nome digitado com espaços e capitalização arrumados, sem mudar o que ela escreveu. */
+export function limparNome(nome: string): string {
+  return nome.replace(/\s+/g, ' ').trim();
+}
+
+/** Mantém só dígitos e formata como telefone brasileiro quando possível. */
+export function formatarTelefone(tel: string): string {
+  const d = tel.replace(/\D/g, '');
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return tel.trim();
+}
+
+/**
+ * "LED buço" + "LED axila" -> "LED buço + axila". Tira a primeira palavra repetida dos seguintes.
+ */
+export function rotuloProcedimentos(nomes: string[]): string {
+  if (!nomes.length) return '';
+  const primeira = nomes[0].split(/\s+/)[0];
+  return nomes
+    .map((n, i) => {
+      if (i === 0) return n;
+      const partes = n.split(/\s+/);
+      return partes.length > 1 && partes[0] === primeira ? partes.slice(1).join(' ') : n;
+    })
+    .join(' + ');
+}
