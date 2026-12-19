@@ -31,8 +31,11 @@ export function estadoGoogle(mundo: Mundo, db: Banco): GoogleEstadoDTO {
     email: c?.email ?? null,
     calendario: c?.calendario_nome ?? null,
     estado: c ? c.estado : null,
+    erro: c?.erro ?? null,
     pendentes: p.pendentes,
     comErro: p.comErro,
     ultimaSync: lerConfig(db, 'google_ultima_sync'),
+    mudou: lerConfig(db, 'google_mudou'),
+    sincronizando: false,
   };
 }

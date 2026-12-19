@@ -11,7 +11,7 @@ import {
   apagarTempo, gravarTempo, livresDe, obterAtendimento, procedimentosPorId, sugestaoDuracao, tempoSalvo, temposReais,
 } from './agenda';
 import type { Banco, Mundo } from './banco';
-import { enfileirar, sincronizaComGoogle } from './google/fila';
+import { enfileirar, enfileirarApagarOrfao, sincronizaComGoogle } from './google/fila';
 import { novoId } from './ids';
 
 export class ErroAgenda extends Error {
@@ -35,6 +35,7 @@ export interface Foto {
 
 interface Linha extends Omit<Foto, 'tempo'> {
   id: string; cliente_id: string; chave: string; preco: number; duracao_sugerida: number | null; google_sync: string; google_id: string | null;
+  convertido: number;
 }
 
 function linha(db: Banco, id: string): Linha {
@@ -137,7 +138,9 @@ export function verificarConflitos(db: Banco, data: DataLocal, inicio: number, f
   return lista;
 }
 
-export function criarAtendimento(db: Banco, mundo: Mundo, e: NovoAtendimento, agoraMs: number): { atendimento: AtendimentoDTO; conflitos: Conflito[]; repetido: boolean } {
+export function criarAtendimento(
+  db: Banco, mundo: Mundo, e: NovoAtendimento, agoraMs: number, sincroniza = sincronizaComGoogle(mundo),
+): { atendimento: AtendimentoDTO; conflitos: Conflito[]; repetido: boolean } {
   const existente = obterAtendimento(db, e.id);
   if (existente) return { atendimento: existente, conflitos: [], repetido: true };
   const cliente = db.prepare('SELECT id, nome FROM clientes WHERE id = ?').get(e.clienteId) as { id: string; nome: string } | undefined;
@@ -147,9 +150,9 @@ export function criarAtendimento(db: Banco, mundo: Mundo, e: NovoAtendimento, ag
   if (!(e.duracao >= 5 && e.duracao <= 600)) throw new ErroAgenda('duracao', 'A duração precisa ficar entre 5 min e 10 h.');
   if (!(e.inicio >= 0 && e.inicio < 1440)) throw new ErroAgenda('horario', 'Horário inválido.');
   const fim = e.inicio + e.duracao;
-  let evento: { google_id: string; etag: string | null } | undefined;
+  let evento: { google_id: string; etag: string | null; inicio: string | null; fim: string | null } | undefined;
   if (e.googleId) {
-    evento = db.prepare('SELECT google_id, etag FROM eventos_google WHERE google_id = ?').get(e.googleId) as typeof evento;
+    evento = db.prepare('SELECT google_id, etag, inicio, fim FROM eventos_google WHERE google_id = ? AND atendimento_id IS NULL').get(e.googleId) as typeof evento;
     if (!evento) throw new ErroAgenda('evento', 'Esse compromisso não está mais no Google Agenda.', 404);
   }
   const conflitos = verificarConflitos(db, e.data, e.inicio, fim, agoraMs, null, e.googleId);
@@ -158,13 +161,13 @@ export function criarAtendimento(db: Banco, mundo: Mundo, e: NovoAtendimento, ag
   const sugestao = sugestaoDuracao(db, cliente.id, procs.map(p => p.id));
   const chave = chaveProcedimentos(procs.map(p => p.id));
   const agora = isoDe(agoraMs);
-  const sincroniza = sincronizaComGoogle(mundo);
   db.transaction(() => {
-    db.prepare(`INSERT INTO atendimentos (id, cliente_id, chave, inicio, fim, status, preco, duracao_sugerida, google_id, google_etag, google_sync, convertido, observacao, criado_em, atualizado_em)
-      VALUES (?, ?, ?, ?, ?, 'marcado', ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    db.prepare(`INSERT INTO atendimentos (id, cliente_id, chave, inicio, fim, status, preco, duracao_sugerida, google_id, google_etag, google_inicio, google_fim,
+        google_sync, convertido, observacao, criado_em, atualizado_em)
+      VALUES (?, ?, ?, ?, ?, 'marcado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       e.id, cliente.id, chave, isoDe(deLocal(e.data, e.inicio)), isoDe(deLocal(e.data, fim)),
       procs.reduce((t, p) => t + p.preco, 0), sugestao.minutos,
-      evento ? evento.google_id : null, evento ? evento.etag : null,
+      evento?.google_id ?? null, evento?.etag ?? null, evento?.inicio ?? null, evento?.fim ?? null,
       evento || sincroniza ? 'pendente' : 'local', evento ? 1 : 0, e.observacao?.trim() || null, agora, agora,
     );
     procs.forEach((p, i) => db.prepare('INSERT INTO atendimento_procedimentos (atendimento_id, procedimento_id, ordem, preco, tempo) VALUES (?, ?, ?, ?, ?)')
@@ -321,10 +324,16 @@ export function editarObservacao(db: Banco, id: string, observacao: string | nul
   db.prepare('UPDATE atendimentos SET observacao = ?, atualizado_em = ? WHERE id = ?').run(observacao?.trim() || null, isoDe(agoraMs), id);
 }
 
-/** Desfazer: volta a foto. Se o horário ou a existência mudaram, o Google é atualizado também. */
-export function restaurar(db: Banco, id: string, f: Foto, agoraMs: number): void {
+/**
+ * Desfazer: volta a foto. Se o horário ou a existência mudaram, o Google é atualizado também.
+ * `sincroniza`: o mundo grava no Google (um cancelamento desfeito volta para lá mesmo se nunca tinha ido).
+ */
+export function restaurar(db: Banco, id: string, f: Foto, agoraMs: number, sincroniza = false): void {
   const l = linha(db, id);
   db.transaction(() => {
+    if (l.status === 'cancelado' && f.status !== 'cancelado' && l.google_sync === 'local' && sincroniza && !l.convertido) {
+      db.prepare("UPDATE atendimentos SET google_sync = 'pendente' WHERE id = ?").run(id);
+    }
     db.prepare(`UPDATE atendimentos SET status = ?, inicio = ?, fim = ?, real_inicio = ?, real_fim = ?, medicao_valida = ?, valor = ?, pagamento = ?, pago_em = ?, atualizado_em = ? WHERE id = ?`)
       .run(f.status, f.inicio, f.fim, f.real_inicio, f.real_fim, f.medicao_valida, f.valor, f.pagamento, f.pago_em, isoDe(agoraMs), id);
     if (f.tempo) {
@@ -337,14 +346,11 @@ export function restaurar(db: Banco, id: string, f: Foto, agoraMs: number): void
   })();
 }
 
-/** Desfazer logo depois de marcar: apaga o atendimento (e o evento, se já foi para o Google). */
+/** Desfazer logo depois de marcar: tira o atendimento do app (e o evento do Google, se já foi para lá). */
 export function desfazerMarcacao(db: Banco, id: string, agoraMs: number): void {
   const l = linha(db, id);
   if (l.status !== 'marcado') throw new ErroAgenda('status', 'Esse atendimento já mudou; use Cancelar.', 409);
-  const pendenteCriar = db.prepare("SELECT acao FROM fila_google WHERE atendimento_id = ? AND acao = 'criar'").get(id);
-  const naoFoiAoGoogle = l.google_sync === 'local' || (pendenteCriar && !(db.prepare('SELECT google_etag FROM atendimentos WHERE id = ?').get(id) as { google_etag: string | null }).google_etag);
-  const convertido = (db.prepare('SELECT convertido FROM atendimentos WHERE id = ?').get(id) as { convertido: number }).convertido;
-  if (convertido) {
+  if (l.convertido) {
     // volta a ser só um compromisso do Google; o evento dela não é apagado
     db.transaction(() => {
       db.prepare('DELETE FROM fila_google WHERE atendimento_id = ?').run(id);
@@ -353,12 +359,11 @@ export function desfazerMarcacao(db: Banco, id: string, agoraMs: number): void {
     })();
     return;
   }
-  if (naoFoiAoGoogle) {
-    db.transaction(() => {
-      db.prepare('DELETE FROM fila_google WHERE atendimento_id = ?').run(id);
-      db.prepare('DELETE FROM atendimentos WHERE id = ?').run(id);
-    })();
-  } else {
-    cancelar(db, id, agoraMs);
-  }
+  // o id do evento é gravado antes do envio: com ele, o evento pode já estar no Google
+  const podeEstarNoGoogle = l.google_sync !== 'local' && !!l.google_id;
+  db.transaction(() => {
+    db.prepare('DELETE FROM fila_google WHERE atendimento_id = ?').run(id);
+    db.prepare('DELETE FROM atendimentos WHERE id = ?').run(id);
+    if (podeEstarNoGoogle) enfileirarApagarOrfao(db, id, agoraMs);
+  })();
 }

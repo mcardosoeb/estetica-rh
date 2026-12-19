@@ -132,6 +132,15 @@ const MIGRACOES_MUNDO: string[] = [
     criado_em TEXT NOT NULL
   );
   `,
+  // Google Agenda: versão de cada pendência (para não perder uma mudança feita durante o envio),
+  // o último horário confirmado no Google (para saber quem mudou o quê numa edição simultânea)
+  // e em qual agenda o evento está (se ela trocar de agenda, os próximos são levados para a nova).
+  `
+  ALTER TABLE fila_google ADD COLUMN versao INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE atendimentos ADD COLUMN google_inicio TEXT;
+  ALTER TABLE atendimentos ADD COLUMN google_fim TEXT;
+  ALTER TABLE atendimentos ADD COLUMN google_agenda TEXT;
+  `,
 ];
 
 const MIGRACOES_SISTEMA: string[] = [

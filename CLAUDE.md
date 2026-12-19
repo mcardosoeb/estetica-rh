@@ -8,7 +8,8 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - `npm test`: testes das regras (Vitest)
 - `npm run typecheck` e `npm run lint`
 - `npm run build` e `npm start`: produção
-- `npm run test:e2e`: testes de interface (Playwright, 4 tamanhos); rode `npm run build` antes. Chromium fora do padrão: `CHROMIUM_PATH=...`
+- `npm run test:e2e`: testes de interface (Playwright, 4 tamanhos); rode `npm run build` antes. Chromium fora do padrão: `CHROMIUM_PATH=...`.
+  Sobe junto um Google de mentira (`e2e/google-falso.mjs`, porta 3299) para o teste de ponta a ponta do Google.
 - `npm run capturas`: capturas de tela nos 4 tamanhos, com o app rodando (`BASE=http://localhost:3000`), em `capturas/`
 
 ## Decisões
@@ -20,7 +21,15 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   Leituras via `useDados` (`src/cliente/api.ts`): memória compartilhada + cópia no aparelho para ficar sem internet;
   o servidor manda `X-Mundo` e o cache de demo e real fica separado. Mudanças via `useApp().mudar` (exige conexão).
 - Duração sugerida (`src/lib/duracao.ts`): tempo salvo > mediana dos últimos 5 reais (3+) > tempo médio. Mais rápida: lembra sozinho (visível no Finalizar). Mais lenta: pergunta.
-- Google Agenda: OAuth próprio, escopos `calendar.calendarlist.readonly` + `calendar.events.owned`, id do evento = id do atendimento, propriedades privadas, `sendUpdates=none`, syncToken (410 = sincronização completa).
+- Google Agenda (`src/servidor/google/`): OAuth próprio com PKCE (`oauth.ts`; login pede só `openid email`, conectar pede
+  `calendar.calendarlist.readonly` + `calendar.events.owned`), cliente HTTP sem bibliotecas (`api.ts`), fila de gravações com
+  versão (`fila.ts`) e sincronização (`sincronizar.ts`): empurra a fila e depois puxa pelo syncToken (410 = completa).
+  Id do evento = id do atendimento (gravado antes de enviar; 409 = já existe, confere e restaura), propriedades privadas
+  `encaixeId`/`encaixeMundo`, sem convidados, `sendUpdates=none`, If-Match com ETag (412 = edição simultânea: fica o horário
+  do Google). O Google é referência: mudou ou apagou lá, o atendimento marcado segue e gera aviso (Hoje). Roda depois de cada
+  mudança, ao abrir o app e a cada minuto com ele aberto (`sincronizarSePreciso` no GET /api/estado), uma rodada por vez.
+  Trocar de agenda leva os próximos atendimentos (move, mesmo id). Com o Google ligado, a demonstração pede login.
+  Testes: `tests/google.test.ts` contra `tests/google-falso.ts`. Guia das credenciais (modo Pessoal): `docs/google-agenda.md`.
 - Nome do app provisório em `src/lib/config.ts` (APP.nome).
 
 ## Regras

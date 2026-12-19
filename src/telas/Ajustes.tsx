@@ -225,6 +225,14 @@ function SecaoMundo() {
       router.push('/');
     }
   };
+  const sair = async () => {
+    const r = await mudar(() => pedir('/api/sair', { metodo: 'POST', corpo: {} }));
+    if (r) {
+      setRascunho(null);
+      limparCache();
+      router.push('/entrar');
+    }
+  };
   const reiniciar = async (tipo: 'comum' | 'led') => {
     const r = await mudar(() => pedir('/api/demo/reiniciar', { metodo: 'POST', corpo: { tipo } }));
     if (r) { limparCache(); await recarregarEstado(); avisar({ texto: tipo === 'led' ? 'Demonstração refeita com um LED Day.' : 'Demonstração refeita.' }); }
@@ -246,7 +254,7 @@ function SecaoMundo() {
           {estado.usuario && <p className="secao-texto">Entrou como {estado.usuario}.</p>}
           <div className="chips-linha">
             <button className="btn-secundario" onClick={() => void trocar('demo')}>Ver a demonstração</button>
-            <a className="btn-secundario" href="/api/sair">Sair</a>
+            <button className="btn-secundario" onClick={() => void sair()}>Sair</button>
           </div>
         </>
       )}

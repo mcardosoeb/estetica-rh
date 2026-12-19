@@ -9,6 +9,7 @@ import type { Mundo } from '@/lib/tipos';
 import { ErroAgenda } from './acoes';
 import { ambiente } from './ambiente';
 import { bancoDoMundo, bancoDoSistema, type Banco } from './banco';
+import { lerConexao } from './google/conexao';
 import { registrarErro } from './log';
 import { abrirDemo, agoraDoMundo, agoraReal, demoSimulada } from './relogio';
 import { COOKIE_MUNDO, COOKIE_SESSAO, lerSessao, opcoesCookieSessao } from './sessao';
@@ -49,6 +50,8 @@ export async function contexto(): Promise<Contexto> {
     return { mundo: 'real', db, agora: agoraR, email: sessao.email, simulada: false };
   }
   if (!sessao && !ambiente.demoAberta) throw new ErroAgenda('login', 'Entre com a conta Google para continuar.', 401);
+  // com uma conta Google ligada, a demonstração mostra compromissos de verdade: também pede login
+  if (!sessao && lerConexao('demo')) throw new ErroAgenda('login', 'Com o Google Agenda conectado, a demonstração também pede login.', 401, { mundo: 'demo' });
   const db = abrirDemo(agoraR);
   anotarMundo('demo');
   return { mundo: 'demo', db, agora: agoraDoMundo(db, 'demo', agoraR), email: sessao?.email ?? null, simulada: demoSimulada(db) };

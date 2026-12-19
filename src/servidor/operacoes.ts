@@ -12,6 +12,8 @@ import { diaLivre, montarDia, obterAtendimento, proximosDiasLivres } from './age
 import type { Contexto } from './api';
 import { ambiente } from './ambiente';
 import { estadoGoogle } from './google/conexao';
+import { sincronizaComGoogle } from './google/fila';
+import { sincronizando, sincronizarSePreciso } from './google/sincronizar';
 import { tokenAleatorio } from './ids';
 import { tipoDemo } from './relogio';
 import type { AcaoAtendimento, esquemaNovoAtendimento } from './validacao';
@@ -20,13 +22,15 @@ import type { z } from 'zod';
 /* ------------------------------------------------------------------ estado geral */
 
 export function estado(ctx: Contexto): EstadoDTO & { tipoDemo: 'comum' | 'led' | null; demoAberta: boolean } {
+  // abrir ou voltar para o app (e a cada minuto com ele aberto) também sincroniza com o Google
+  sincronizarSePreciso(ctx.mundo);
   const avisos = ctx.db.prepare('SELECT id, texto FROM avisos WHERE lido = 0 ORDER BY id DESC LIMIT 5').all() as { id: number; texto: string }[];
   return {
     mundo: ctx.mundo,
     nomeApp: APP.nome,
     usuario: ctx.email,
     demoSimulada: ctx.simulada,
-    google: estadoGoogle(ctx.mundo, ctx.db),
+    google: { ...estadoGoogle(ctx.mundo, ctx.db), sincronizando: sincronizando(ctx.mundo) },
     agora: ctx.agora,
     avisos,
     tipoDemo: ctx.mundo === 'demo' ? tipoDemo(ctx.db) : null,
@@ -66,7 +70,7 @@ function aplicarDesfazer(ctx: Contexto, id: string, token: string): void {
   ctx.db.prepare('DELETE FROM desfazer WHERE token = ?').run(token);
   const d = JSON.parse(r.dados) as Desfazer;
   if (d.tipo === 'marcacao') desfazerMarcacao(ctx.db, id, ctx.agora);
-  else restaurar(ctx.db, id, d.foto, ctx.agora);
+  else restaurar(ctx.db, id, d.foto, ctx.agora, sincronizaComGoogle(ctx.mundo));
 }
 
 /* ------------------------------------------------------------------ marcar e agir */

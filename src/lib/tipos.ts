@@ -143,9 +143,14 @@ export interface GoogleEstadoDTO {
   email: string | null;
   calendario: string | null;
   estado: 'ok' | 'reconectar' | null;
+  /** Problema da conexão para mostrar nos Ajustes (agenda que sumiu, autorização vencida). */
+  erro: string | null;
   pendentes: number;
   comErro: number;
   ultimaSync: string | null;
+  /** Muda quando a sincronização trouxe ou levou algo: a tela busca os dados de novo. */
+  mudou: string | null;
+  sincronizando: boolean;
 }
 
 export interface EstadoDTO {

@@ -87,6 +87,22 @@ export function Aplicativo({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // a sincronização com o Google trouxe ou levou algo: busca as telas de novo
+  const mudouGoogle = estado?.google.mudou ?? null;
+  const ultimaMudanca = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (ultimaMudanca.current !== undefined && ultimaMudanca.current !== mudouGoogle) void atualizarDados();
+    ultimaMudanca.current = mudouGoogle;
+  }, [mudouGoogle]);
+
+  // enquanto o servidor sincroniza, pergunta de novo em instantes (o resultado aparece sem esperar o próximo minuto)
+  const sincronizandoGoogle = !!estado?.google.sincronizando;
+  useEffect(() => {
+    if (!sincronizandoGoogle) return;
+    const t = window.setTimeout(() => void recarregarEstado(), 2500);
+    return () => window.clearTimeout(t);
+  }, [sincronizandoGoogle, quando, recarregarEstado]);
+
   const fecharAviso = useCallback(() => {
     window.clearTimeout(timerAviso.current);
     setAviso(null);

@@ -2,7 +2,7 @@
 /** Hoje: a linha do tempo é a tela; o "agora" fica na doca, no alcance do polegar. */
 import { useMemo } from 'react';
 import { useAcoes } from '@/cliente/acoes';
-import { useDados } from '@/cliente/api';
+import { pedir, useDados } from '@/cliente/api';
 import { useAgora, useApp } from '@/cliente/app';
 import { rascunhoVazio } from '@/cliente/rascunho';
 import { pxPorMinuto, useLargura } from '@/cliente/telas';
@@ -57,6 +57,7 @@ export function TelaHoje() {
         {pendentes && (pendentes.semFinalizar.length > 0 || pendentes.aReceber.length > 0) && (
           <button className="pendentes-btn" onClick={() => abrir({ tipo: 'pendentes' })}>{textoPendentes(pendentes)}</button>
         )}
+        <AvisosGoogle />
         {doCache && <AvisoSemInternet quando={quando} />}
       </div>
       {!dia.expediente && dia.atendimentos.length === 0 && dia.compromissos.length === 0 ? (
@@ -77,6 +78,23 @@ export function TelaHoje() {
         <Doca leitura={leitura} agoraMin={local.min} livres={livresAgora} livreRestante={livreRestante}
           onFinalizar={id => abrir({ tipo: 'finalizar', id })} onIniciar={a => void acoes.iniciar(a)} onAbrir={abrirAtendimento} onLivre={marcarNoEspaco} />
       )}
+    </div>
+  );
+}
+
+/** O que mudou sozinho por causa do Google Agenda (horário mudado ou apagado lá). */
+function AvisosGoogle() {
+  const { estado, mudar, recarregarEstado } = useApp();
+  const avisos = estado?.avisos ?? [];
+  if (!avisos.length) return null;
+  const entendi = async () => {
+    const r = await mudar(() => pedir('/api/avisos', { metodo: 'POST', corpo: { ids: avisos.map(a => a.id) } }));
+    if (r) await recarregarEstado();
+  };
+  return (
+    <div className="avisos-google" role="status">
+      {avisos.map(a => <p key={a.id}>{a.texto}</p>)}
+      <button className="link-btn" onClick={() => void entendi()}>Entendi</button>
     </div>
   );
 }
