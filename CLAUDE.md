@@ -8,14 +8,17 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - `npm test`: testes das regras (Vitest)
 - `npm run typecheck` e `npm run lint`
 - `npm run build` e `npm start`: produção
-- `npm run test:e2e`: testes de interface (Playwright)
-- `npm run capturas`: capturas de tela nos 4 tamanhos
+- `npm run test:e2e`: testes de interface (Playwright, 4 tamanhos); rode `npm run build` antes. Chromium fora do padrão: `CHROMIUM_PATH=...`
+- `npm run capturas`: capturas de tela nos 4 tamanhos, com o app rodando (`BASE=http://localhost:3000`), em `capturas/`
 
 ## Decisões
 - Next.js 16 (App Router, sem Cache Components) + TypeScript, better-sqlite3, CSS próprio com tokens (sem Tailwind).
 - Bancos separados por mundo: `demo.db` (fictício), `real.db` e `sistema.db` (sessões e conexões Google). Nunca misturar.
 - Dinheiro em centavos. Horas no banco em UTC (ISO); regras usam data local + minutos desde a meia-noite em America/Sao_Paulo (`src/lib/tempo.ts`).
 - Regras puras em `src/lib` (testadas); acesso a banco em `src/servidor`; rotas finas em `src/app/api`.
+- Interface: `src/telas` (Hoje, Agenda, Clientes, Ajustes), `src/folhas` (painéis: Marcar, Finalizar, detalhe), `src/componentes`.
+  Leituras via `useDados` (`src/cliente/api.ts`): memória compartilhada + cópia no aparelho para ficar sem internet;
+  o servidor manda `X-Mundo` e o cache de demo e real fica separado. Mudanças via `useApp().mudar` (exige conexão).
 - Duração sugerida (`src/lib/duracao.ts`): tempo salvo > mediana dos últimos 5 reais (3+) > tempo médio. Mais rápida: lembra sozinho (visível no Finalizar). Mais lenta: pergunta.
 - Google Agenda: OAuth próprio, escopos `calendar.calendarlist.readonly` + `calendar.events.owned`, id do evento = id do atendimento, propriedades privadas, `sendUpdates=none`, syncToken (410 = sincronização completa).
 - Nome do app provisório em `src/lib/config.ts` (APP.nome).

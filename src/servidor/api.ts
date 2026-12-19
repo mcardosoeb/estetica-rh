@@ -1,6 +1,7 @@
 /**
  * Utilidades das rotas /api: contexto (mundo, banco, agora, login), leitura segura do corpo e respostas de erro.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -22,6 +23,14 @@ export interface Contexto {
   simulada: boolean;
 }
 
+/** Guarda, durante cada pedido, o mundo usado (vai no cabeçalho X-Mundo para o aparelho separar o cache). */
+const pedidoAtual = new AsyncLocalStorage<{ mundo: Mundo | null }>();
+
+function anotarMundo(mundo: Mundo) {
+  const reg = pedidoAtual.getStore();
+  if (reg) reg.mundo = mundo;
+}
+
 /**
  * Descobre o mundo da requisição. Dados reais exigem login com e-mail autorizado.
  * A demonstração fica aberta sem login, a não ser que DEMO_ABERTA=0.
@@ -36,10 +45,12 @@ export async function contexto(): Promise<Contexto> {
   if (querReal) {
     if (!sessao) throw new ErroAgenda('login', 'Entre com a conta Google para ver a agenda.', 401);
     const db = bancoDoMundo('real');
+    anotarMundo('real');
     return { mundo: 'real', db, agora: agoraR, email: sessao.email, simulada: false };
   }
   if (!sessao && !ambiente.demoAberta) throw new ErroAgenda('login', 'Entre com a conta Google para continuar.', 401);
   const db = abrirDemo(agoraR);
+  anotarMundo('demo');
   return { mundo: 'demo', db, agora: agoraDoMundo(db, 'demo', agoraR), email: sessao?.email ?? null, simulada: demoSimulada(db) };
 }
 
@@ -86,11 +97,16 @@ export function respostaDeErro(e: unknown): NextResponse {
 
 /** Envolve o corpo de uma rota: devolve JSON e transforma erros em respostas claras. */
 export async function rota(fn: () => Promise<unknown> | unknown, status = 200): Promise<NextResponse> {
-  try {
-    const dados = await fn();
-    if (dados instanceof Response) return dados as NextResponse;
-    return json(dados, status);
-  } catch (e) {
-    return respostaDeErro(e);
-  }
+  const reg: { mundo: Mundo | null } = { mundo: null };
+  return pedidoAtual.run(reg, async () => {
+    let resposta: NextResponse;
+    try {
+      const dados = await fn();
+      resposta = dados instanceof Response ? (dados as NextResponse) : json(dados, status);
+    } catch (e) {
+      resposta = respostaDeErro(e);
+    }
+    if (reg.mundo) resposta.headers.set('X-Mundo', reg.mundo);
+    return resposta;
+  });
 }

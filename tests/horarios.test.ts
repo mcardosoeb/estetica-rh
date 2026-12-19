@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { candidatos, livresDoDia, mesclar, minutoMinimoHoje, subtrair, sugerirTres, textoCopiar, todosInicios, conflitos } from '@/lib/horarios';
+import { candidatos, livresDoDia, mesclar, minutoMinimoHoje, subtrair, sugerirTres, textoCopiar, textoCopiarDias, todosInicios, conflitos } from '@/lib/horarios';
 
 const h = (t: string) => { const [a, b = '0'] = t.split(':'); return Number(a) * 60 + Number(b); };
 const expediente = { abre: h('9'), fecha: h('18'), almoco: [h('12'), h('13')] as [number, number] };
@@ -76,6 +76,10 @@ describe('sugestões de horário', () => {
     expect(textoCopiar('quinta', [h('14'), h('15:30'), h('17')])).toBe('Tenho quinta às 14h, 15h30 ou 17h. Qual fica melhor?');
     expect(textoCopiar('amanhã', [h('9:05')])).toBe('Tenho amanhã às 9h05. Pode ser?');
     expect(textoCopiar('hoje', [])).toBe('');
+    expect(textoCopiarDias([{ frase: 'segunda', inicio: h('13:10') }, { frase: 'terça', inicio: h('16:25') }, { frase: 'quarta', inicio: h('9') }]))
+      .toBe('Tenho segunda às 13h10, terça às 16h25 ou quarta às 9h. Qual fica melhor?');
+    expect(textoCopiarDias([{ frase: 'amanhã', inicio: h('10') }])).toBe('Tenho amanhã às 10h. Pode ser?');
+    expect(textoCopiarDias([])).toBe('');
   });
 
   it('conflitos avisam quem bate no horário', () => {

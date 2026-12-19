@@ -101,6 +101,12 @@ export function agir(ctx: Contexto, id: string, a: AcaoAtendimento): RespostaAte
     case 'receber': foto = receber(db, id, a.pagamento, ctx.agora); break;
     case 'observacao': editarObservacao(db, id, a.observacao, ctx.agora); break;
     case 'desfazer': aplicarDesfazer(ctx, id, a.token); break;
+    case 'desvincular': {
+      const at = obterAtendimento(db, id);
+      if (!at?.convertido) throw new ErroAgenda('status', 'Esse atendimento não veio do Google Agenda.', 409);
+      desfazerMarcacao(db, id, ctx.agora);
+      return { atendimento: null, conflitos: [], desfazer: null };
+    }
   }
   return { atendimento: obterAtendimento(db, id), conflitos: [], desfazer: foto ? guardarDesfazer(ctx, id, { tipo: 'foto', foto }) : null };
 }

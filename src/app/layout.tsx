@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { APP } from '@/lib/config';
+import { Aplicativo } from '@/cliente/app';
+import { Casca } from '@/componentes/Casca';
 import './globals.css';
+import './app.css';
 
 const archivo = localFont({
   src: './fonts/Archivo-variavel.woff2',
@@ -13,7 +16,7 @@ const archivo = localFont({
 });
 
 export const metadata: Metadata = {
-  title: APP.nome,
+  title: { default: APP.nome, template: `%s | ${APP.nome}` },
   description: `Agenda de trabalho de ${APP.marca}`,
   applicationName: APP.nome,
   appleWebApp: { capable: true, title: APP.nome, statusBarStyle: 'black-translucent' },
@@ -31,7 +34,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={archivo.variable}>
-      <body>{children}</body>
+      <body>
+        <Aplicativo>
+          <Casca>{children}</Casca>
+        </Aplicativo>
+      </body>
     </html>
   );
 }

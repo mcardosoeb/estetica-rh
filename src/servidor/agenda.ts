@@ -238,6 +238,7 @@ export function proximosDiasLivres(db: Banco, agoraMs: number, quantos: number, 
       rotulo: rotuloDia(data, hoje),
       frase: fraseDia(data, hoje),
       folga: false,
+      expediente: r.expediente,
       livres: r.livres,
       ocupados: [
         ...r.ats.filter(a => a.id !== opcoes.ignorar && a.status !== 'cancelado' && a.status !== 'faltou').map(a => ({ inicio: a.inicio, fim: a.fim, quem: primeiroNome(a.cliente) })),
@@ -258,6 +259,7 @@ export function diaLivre(db: Banco, agoraMs: number, data: DataLocal, opcoes: { 
     rotulo: rotuloDia(data, hoje),
     frase: fraseDia(data, hoje),
     folga: !r.expediente,
+    expediente: r.expediente,
     livres: r.livres,
     ocupados: [
       ...r.ats.filter(a => a.id !== opcoes.ignorar && a.status !== 'cancelado' && a.status !== 'faltou').map(a => ({ inicio: a.inicio, fim: a.fim, quem: primeiroNome(a.cliente) })),

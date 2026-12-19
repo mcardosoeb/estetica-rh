@@ -145,6 +145,13 @@ export function textoCopiar(fraseDoDia: string, inicios: number[]): string {
     : `Tenho ${fraseDoDia} às ${lista}. Qual fica melhor?`;
 }
 
+/** Um horário em cada dia: "Tenho segunda às 13h10, terça às 16h25 ou quarta às 9h. Qual fica melhor?" */
+export function textoCopiarDias(itens: { frase: string; inicio: number }[]): string {
+  if (!itens.length) return '';
+  const lista = listaOu(itens.map(i => `${i.frase} às ${hh(i.inicio)}`));
+  return itens.length === 1 ? `Tenho ${lista}. Pode ser?` : `Tenho ${lista}. Qual fica melhor?`;
+}
+
 /** Algum intervalo ocupado colide com [inicio, fim)? Devolve os que colidem. */
 export function conflitos<T extends { inicio: number; fim: number }>(itens: T[], inicio: number, fim: number): T[] {
   return itens.filter(x => x.inicio < fim && x.fim > inicio);

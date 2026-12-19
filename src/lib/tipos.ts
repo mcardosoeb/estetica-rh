@@ -131,6 +131,7 @@ export interface DiaLivreDTO {
   rotulo: string;
   frase: string;
   folga: boolean;
+  expediente: ExpedienteDia | null;
   livres: Intervalo[];
   ocupados: { inicio: number; fim: number; quem: string }[];
   menor: number;

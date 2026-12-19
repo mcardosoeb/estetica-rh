@@ -1,0 +1,25 @@
+/** Ícones de traço simples. Sempre com texto ao lado ou rótulo acessível no botão. */
+const CAMINHOS = {
+  ajustes: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
+  mais: <path d="M12 5v14M5 12h14" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  fechar: <path d="M6 6l12 12M18 6L6 18" />,
+  voltar: <path d="M15 5l-7 7 7 7" />,
+  avancar: <path d="M9 5l7 7-7 7" />,
+  busca: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></>,
+  copiar: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
+  telefone: <path d="M6.6 4h2.6l1.4 4-2 1.3a10.5 10.5 0 0 0 6.1 6.1l1.3-2 4 1.4v2.6A2 2 0 0 1 18 19.5 15.5 15.5 0 0 1 4.5 6 2 2 0 0 1 6.6 4z" />,
+  nuvem: <><path d="M7 18h10a4 4 0 0 0 .6-8A5.5 5.5 0 0 0 7 8.5 4.75 4.75 0 0 0 7 18z" /><path d="M9.5 13.5l2 2 3.5-3.5" /></>,
+  alerta: <><path d="M12 4l9 16H3L12 4z" /><path d="M12 10v4M12 17v.5" /></>,
+  relogio: <><circle cx="12" cy="12" r="8" /><path d="M12 8v4.5l3 2" /></>,
+} as const;
+
+export type NomeIcone = keyof typeof CAMINHOS;
+
+export function Icone({ nome, className }: { nome: NomeIcone; className?: string }) {
+  return (
+    <svg className={`ico${className ? ` ${className}` : ''}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {CAMINHOS[nome]}
+    </svg>
+  );
+}

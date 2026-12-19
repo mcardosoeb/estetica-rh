@@ -61,3 +61,25 @@ export function rotuloProcedimentos(nomes: string[]): string {
     })
     .join(' + ');
 }
+
+const PARTICULAS = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+
+/** Se ela digitou tudo minúsculo ("maria da silva"), arruma para "Maria da Silva". Senão respeita o que digitou. */
+export function capitalizarNome(nome: string): string {
+  const limpo = limparNome(nome);
+  if (limpo !== limpo.toLowerCase()) return limpo;
+  return limpo
+    .split(' ')
+    .map((p, i) => (i > 0 && PARTICULAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('pt-BR') + p.slice(1)))
+    .join(' ');
+}
+
+/** "no Pix", "em dinheiro", "no cartão", "fica para pagar depois" */
+export function fraseDoPagamento(p: string): string {
+  return p === 'pix' ? 'no Pix' : p === 'dinheiro' ? 'em dinheiro' : p === 'cartao' ? 'no cartão' : 'fica para pagar depois';
+}
+
+/** Primeira letra maiúscula. */
+export function maiuscula(s: string): string {
+  return s ? s.charAt(0).toLocaleUpperCase('pt-BR') + s.slice(1) : s;
+}

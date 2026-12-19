@@ -62,6 +62,8 @@ export const esquemaAcao = z.discriminatedUnion('acao', [
   z.object({ acao: z.literal('receber'), pagamento: z.enum(['pix', 'dinheiro', 'cartao']) }),
   z.object({ acao: z.literal('observacao'), observacao: z.string().max(300).nullable() }),
   z.object({ acao: z.literal('desfazer'), token: z.string().min(10).max(100) }),
+  /** Atendimento que veio de um compromisso do Google volta a ser só compromisso (o evento dela fica). */
+  z.object({ acao: z.literal('desvincular') }),
 ]);
 export type AcaoAtendimento = z.infer<typeof esquemaAcao>;
 
@@ -83,7 +85,7 @@ export const esquemaDiaEspecial = z.object({
   fecha: z.number().int().min(1).max(1440).nullable().optional(),
   almoco: z.tuple([zMinuto, z.number().int().min(1).max(1440)]).nullable().optional(),
   rotulo: z.string().trim().max(40).nullable().optional(),
-});
+}).refine(d => d.folga || (d.abre != null && d.fecha != null && d.fecha > d.abre), 'Confira os horários.');
 
 export const esquemaDespesa = z.object({
   data: zData,
