@@ -331,3 +331,18 @@ test('ao finalizar, agendar o retorno abre o Marcar na escolha do procedimento, 
   await folha.getByRole('button', { name: /^Marcar( mesmo assim)?$/ }).click();
   await expect(page.locator('.aviso')).toContainText(`Marcado: ${nome}`);
 });
+
+test('a janela do Marcar cabe na tela em todos os passos, mesmo com a fileira de dias', async ({ page }) => {
+  await abrirHoje(page);
+  await page.locator('nav .marcar').click();
+  const folha = page.getByRole('dialog');
+  await folha.getByRole('button', { name: 'Cliente nova' }).click();
+  await folha.getByLabel('Nome').fill('laura teste');
+  await folha.getByRole('button', { name: 'Salvar e continuar' }).click();
+  await folha.locator('.proc-principal').first().click();
+  await expect(folha.locator('.horarios .horario').first()).toBeVisible();
+  const caixa = await folha.boundingBox();
+  const largura = page.viewportSize()!.width;
+  expect(caixa!.x).toBeGreaterThanOrEqual(0);
+  expect(caixa!.x + caixa!.width).toBeLessThanOrEqual(largura);
+});
