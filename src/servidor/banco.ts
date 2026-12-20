@@ -143,6 +143,9 @@ const MIGRACOES_MUNDO: string[] = [
   `,
 ];
 
+/** Versão do banco de um mundo (quantas migrações existem). Uma cópia mais nova que isso não pode ser restaurada. */
+export const VERSAO_MUNDO = MIGRACOES_MUNDO.length;
+
 const MIGRACOES_SISTEMA: string[] = [
   `
   CREATE TABLE sessoes (

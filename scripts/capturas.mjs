@@ -5,6 +5,7 @@
  * Uso: com o app rodando (npm run dev ou npm start), rode `npm run capturas`.
  * Outra URL: BASE=http://localhost:3100 npm run capturas
  * As imagens vão para a pasta capturas/ (fora do git). Recomeça a demonstração antes.
+ * No computador também fotografa Resultados (em três trechos).
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -43,6 +44,8 @@ for (const [nome, viewport] of Object.entries(TAMANHOS)) {
     await pagina.screenshot({ path: `${PASTA}/${nome}-${rotulo}.png` });
     console.log(`${PASTA}/${nome}-${rotulo}.png`);
   };
+  // a rolagem é da área de conteúdo, não da página: leva o trecho para o topo antes da foto
+  const rolarAte = seletor => pagina.locator(seletor).first().evaluate(el => el.scrollIntoView({ block: 'start' }));
   const folha = pagina.getByRole('dialog');
 
   await recomecar(pagina);
@@ -85,6 +88,19 @@ for (const [nome, viewport] of Object.entries(TAMANHOS)) {
   await pagina.goto(`${BASE}/ajustes`);
   await pagina.locator('#expediente').waitFor();
   await foto('11-ajustes');
+  await rolarAte('#dados');
+  await foto('12-ajustes-dados');
+
+  // Resultados só existe no computador (no celular e no tablet fica o resumo do dia em Hoje)
+  if (nome === 'computador') {
+    await pagina.goto(`${BASE}/resultados`);
+    await pagina.locator('.kpis').waitFor();
+    await foto('13-resultados');
+    await rolarAte('.estimativa');
+    await foto('14-resultados-estimativa');
+    await rolarAte('#despesas');
+    await foto('15-resultados-despesas');
+  }
 
   await contexto.close();
 }

@@ -188,7 +188,9 @@ function passado(ctx: Ctx, data: DataLocal, p: Perfil, procs: K[], inicio: numbe
   if (!forcarFinalizado && x < 0.07) return inserir(ctx, { data, cliente: p.k, procs, inicio, duracao, status: 'cancelado' });
   const atraso = r.chance(0.7) ? r.int(0, 4) : r.int(5, 12);
   const normal = procs.reduce((t, k) => t + proc(k).tempo, 0);
-  let real = Math.max(3, Math.round(normal * p.ritmo + (r.r() - 0.5) * Math.max(2, normal * 0.12)));
+  // limpeza de pele costuma passar do tempo médio (a extração varia); quem já tem tempo próprio marca certo
+  const tendencia = procs.includes('limpeza') && p.k !== 'carla' && p.k !== 'patricia' ? 1.12 : 1;
+  let real = Math.max(3, Math.round(normal * p.ritmo * tendencia + (r.r() - 0.5) * Math.max(2, normal * 0.12)));
   let valida = true;
   // às vezes ela esquece de finalizar: medição absurda, fora do aprendizado
   if (r.chance(0.015)) { real = Math.min(normal * 4 + 60, 600 - inicio % 60); valida = false; }

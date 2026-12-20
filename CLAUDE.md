@@ -17,7 +17,7 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - Bancos separados por mundo: `demo.db` (fictício), `real.db` e `sistema.db` (sessões e conexões Google). Nunca misturar.
 - Dinheiro em centavos. Horas no banco em UTC (ISO); regras usam data local + minutos desde a meia-noite em America/Sao_Paulo (`src/lib/tempo.ts`).
 - Regras puras em `src/lib` (testadas); acesso a banco em `src/servidor`; rotas finas em `src/app/api`.
-- Interface: `src/telas` (Hoje, Agenda, Clientes, Ajustes), `src/folhas` (painéis: Marcar, Finalizar, detalhe), `src/componentes`.
+- Interface: `src/telas` (Hoje, Agenda, Clientes, Ajustes, Resultados), `src/folhas` (painéis: Marcar, Finalizar, detalhe), `src/componentes`.
   Leituras via `useDados` (`src/cliente/api.ts`): memória compartilhada + cópia no aparelho para ficar sem internet;
   o servidor manda `X-Mundo` e o cache de demo e real fica separado. Mudanças via `useApp().mudar` (exige conexão).
 - Duração sugerida (`src/lib/duracao.ts`): tempo salvo > mediana dos últimos 5 reais (3+) > tempo médio. Mais rápida: lembra sozinho (visível no Finalizar). Mais lenta: pergunta.
@@ -30,6 +30,16 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   mudança, ao abrir o app e a cada minuto com ele aberto (`sincronizarSePreciso` no GET /api/estado), uma rodada por vez.
   Trocar de agenda leva os próximos atendimentos (move, mesmo id). Com o Google ligado, a demonstração pede login.
   Testes: `tests/google.test.ts` contra `tests/google-falso.ts`. Guia das credenciais (modo Pessoal): `docs/google-agenda.md`.
+- Resultados (`/resultados`, regras em `src/lib/resultados.ts`, consulta em `src/servidor/resultados.ts`): só no computador
+  (aba aparece com `(min-width: 1000px) and (hover: hover) and (pointer: fine)`; tablet deitado continua tablet).
+  Recebido pela data do pagamento; período em andamento comparado com o anterior cortado no mesmo ponto; lucro só com
+  despesas lançadas; horário livre = mesma regra dos horários livres da agenda, só o que já passou (vãos menores que o
+  menor procedimento não contam); falta/cancelamento: minutos vazios contam como perdidos (não como livres), valor perdido
+  só se metade do horário ficou vazio; estimativa = horas livres × média por hora (mínimo 5 atendimentos), arredondada.
+  Gráficos em `src/componentes/Graficos.tsx`: título é a conclusão, dica no toque/teclado, "Ver em tabela" em todos.
+- Despesas (`src/servidor/despesas.ts`, lançadas em Resultados). Dados (`src/servidor/dados.ts`, Ajustes): planilhas CSV
+  para Excel (BOM, `;`, proteção contra fórmula), cópia de segurança (`db.backup`) e restaurar só nos dados reais
+  (confere integridade, versão e mundo; guarda uma cópia do banco anterior ao lado; zera o syncToken do Google).
 - Nome do app provisório em `src/lib/config.ts` (APP.nome).
 
 ## Regras

@@ -23,7 +23,10 @@ async function google(page: Page): Promise<EstadoFalso> {
 async function sincronizarAgora(page: Page) {
   await page.goto('/ajustes#google');
   const secao = page.locator('#google');
+  // "Em dia com o Google" já pode estar na tela antes do clique: espera a resposta da rodada pedida
+  const resposta = page.waitForResponse(r => r.url().endsWith('/api/google/sincronizar') && r.request().method() === 'POST');
   await secao.getByRole('button', { name: 'Sincronizar agora' }).click();
+  expect((await resposta).ok()).toBeTruthy();
   await expect(secao.getByText(/^Em dia com o Google/)).toBeVisible();
 }
 

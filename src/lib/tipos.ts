@@ -162,3 +162,119 @@ export interface EstadoDTO {
   agora: number;
   avisos: { id: number; texto: string }[];
 }
+
+/* ------------------------------------------------------------------ resultados (computador) */
+
+export type ModoPeriodo = 'semana' | 'mes' | 'periodo';
+
+export interface PeriodoDTO {
+  modo: ModoPeriodo;
+  /** Período escolhido, inteiro (datas locais, inclusive). */
+  de: string;
+  ate: string;
+  /** Até onde já passou: o menor entre `ate` e hoje. */
+  ateContado: string;
+  /** "Dezembro de 2026", "15 a 21 de dezembro". */
+  rotulo: string;
+  /** O período inclui hoje (as contas vão até agora). */
+  emAndamento: boolean;
+  /** Começa depois de hoje: ainda não há o que contar. */
+  futuro: boolean;
+  anterior: { de: string; ate: string; rotulo: string };
+}
+
+export interface DespesaDTO {
+  id: string;
+  data: string;
+  descricao: string;
+  valor: number;
+}
+
+export interface GanhoProcedimentoDTO {
+  id: string;
+  nome: string;
+  atendimentos: number;
+  minutos: number;
+  valor: number;
+  /** Centavos por hora. */
+  porHora: number;
+  /** Quantos desses atendimentos tiveram o tempo real medido. */
+  comTempoReal: number;
+}
+
+export interface CelulaGradeDTO {
+  /** Dias desse tipo no período com expediente nessa parte do dia. */
+  dias: number;
+  disponivel: number;
+  livre: number;
+  /** Minutos livres por dia, em média. */
+  media: number;
+}
+
+export interface LinhaGradeDTO {
+  diaSemana: number;
+  nome: string;
+  manha: CelulaGradeDTO | null;
+  tarde: CelulaGradeDTO | null;
+}
+
+export interface GrupoPrevistoDTO {
+  chave: string;
+  rotulo: string;
+  medidos: number;
+  /** Vezes em que levou mais que o marcado (com folga de alguns minutos). */
+  passou: number;
+  /** Real menos marcado, em minutos, em média (negativo = mais rápido). */
+  diferencaMedia: number;
+}
+
+export interface ResultadosDTO {
+  periodo: PeriodoDTO;
+  /** Poucos atendimentos finalizados para tirar conclusões gerais. */
+  poucosDados: boolean;
+  /** Atendimentos que já passaram e ainda não foram finalizados (ficam fora das contas de dinheiro). */
+  semFinalizar: number;
+  dinheiro: {
+    recebido: number;
+    recebidoAnterior: number;
+    aReceber: number;
+    aReceberQtd: number;
+    despesas: number;
+    /** null quando não há despesas lançadas no período (aí não se fala em lucro). */
+    lucro: number | null;
+  };
+  atendimentos: { feitos: number; feitosAnterior: number; anteriorTemDados: boolean };
+  tempo: {
+    /** Expediente que já passou, sem almoço e sem compromissos. */
+    disponivel: number;
+    /** Espaços livres que passaram sem atendimento. */
+    livre: number;
+    /** Horário de faltas e cancelamentos que ficou vazio. */
+    perdido: number;
+    /** Tempo atendendo (real quando foi medido). */
+    atendendo: number;
+    grade: LinhaGradeDTO[];
+    diasMaisLivres: { data: string; livre: number }[];
+  };
+  ganho: {
+    /** Centavos por hora, considerando todos os atendimentos finalizados. */
+    mediaHora: number | null;
+    procedimentos: GanhoProcedimentoDTO[];
+    poucos: { id: string; nome: string; atendimentos: number }[];
+  };
+  /** Horas livres vezes o ganho médio por hora. Só uma referência. */
+  estimativa: { livre: number; mediaHora: number; valor: number } | null;
+  perdas: {
+    faltas: number;
+    faltasValor: number;
+    cancelamentos: number;
+    cancelamentosValor: number;
+    /** Faltas e cancelamentos cujo horário foi preenchido por outra cliente. */
+    reaproveitados: number;
+    minutos: number;
+  };
+  previsto: { medidos: number; grupos: GrupoPrevistoDTO[] };
+  despesas: DespesaDTO[];
+  /** Descrições já usadas, para completar o campo. */
+  sugestoesDespesa: string[];
+}

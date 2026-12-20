@@ -12,6 +12,9 @@ const CAMINHOS = {
   nuvem: <><path d="M7 18h10a4 4 0 0 0 .6-8A5.5 5.5 0 0 0 7 8.5 4.75 4.75 0 0 0 7 18z" /><path d="M9.5 13.5l2 2 3.5-3.5" /></>,
   alerta: <><path d="M12 4l9 16H3L12 4z" /><path d="M12 10v4M12 17v.5" /></>,
   relogio: <><circle cx="12" cy="12" r="8" /><path d="M12 8v4.5l3 2" /></>,
+  subiu: <path d="M12 19V5M6 11l6-6 6 6" />,
+  desceu: <path d="M12 5v14M6 13l6 6 6-6" />,
+  baixar: <><path d="M12 4v11M7 10.5l5 5 5-5" /><path d="M5 19.5h14" /></>,
 } as const;
 
 export type NomeIcone = keyof typeof CAMINHOS;

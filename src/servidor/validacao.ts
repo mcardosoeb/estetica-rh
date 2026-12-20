@@ -31,6 +31,12 @@ export const esquemaProcedimento = z.object({
   ativo: z.boolean().optional(),
 });
 
+export const esquemaDespesa = z.object({
+  data: zData,
+  descricao: z.string().trim().min(1, 'Escreva o que foi a despesa.').max(80),
+  valor: z.number().int().min(1, 'Escreva o valor.').max(10_000_000),
+});
+
 export const esquemaNovoAtendimento = z.object({
   id: zId,
   clienteId: zId,
@@ -86,12 +92,6 @@ export const esquemaDiaEspecial = z.object({
   almoco: z.tuple([zMinuto, z.number().int().min(1).max(1440)]).nullable().optional(),
   rotulo: z.string().trim().max(40).nullable().optional(),
 }).refine(d => d.folga || (d.abre != null && d.fecha != null && d.fecha > d.abre), 'Confira os horários.');
-
-export const esquemaDespesa = z.object({
-  data: zData,
-  descricao: z.string().trim().min(1, 'Escreva a descrição.').max(80),
-  valor: zDinheiro,
-});
 
 export const esquemaMundo = z.object({ mundo: z.enum(['demo', 'real']) });
 export const esquemaReiniciar = z.object({ tipo: z.enum(['comum', 'led']) });

@@ -99,6 +99,16 @@ export function nomeDoMes(mes: number): string {
   return MESES[mes - 1];
 }
 
+/** 2 -> "Terça" */
+export function nomeDaSemana(ds: number): string {
+  return DIAS[ds];
+}
+
+/** 2 -> "terça" */
+export function fraseDaSemana(ds: number): string {
+  return DIAS_FRASE[ds];
+}
+
 /** "Hoje", "Amanhã", "Qui 18" */
 export function rotuloDia(data: DataLocal, hoje: DataLocal): string {
   const n = diasEntre(hoje, data);

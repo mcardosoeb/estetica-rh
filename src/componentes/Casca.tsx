@@ -1,5 +1,5 @@
 'use client';
-/** Moldura do app: topo com a logo, as três áreas, o botão Marcar sempre à mão, folhas e avisos. */
+/** Moldura do app: topo com a logo, as três áreas (e Resultados no computador), o botão Marcar sempre à mão, folhas e avisos. */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useApp } from '@/cliente/app';
@@ -10,8 +10,8 @@ import { Icone } from './Icone';
 import { Logo } from './Logo';
 import { TelaEntrar } from '@/telas/Entrar';
 
-function Aba({ href, rotulo, atual }: { href: string; rotulo: string; atual: boolean }) {
-  return <Link href={href} className={`aba${atual ? ' atual' : ''}`} aria-current={atual ? 'page' : undefined}>{rotulo}</Link>;
+function Aba({ href, rotulo, atual, classe = '' }: { href: string; rotulo: string; atual: boolean; classe?: string }) {
+  return <Link href={href} className={`aba${atual ? ' atual' : ''}${classe ? ` ${classe}` : ''}`} aria-current={atual ? 'page' : undefined}>{rotulo}</Link>;
 }
 
 export function Casca({ children }: { children: React.ReactNode }) {
@@ -46,6 +46,8 @@ export function Casca({ children }: { children: React.ReactNode }) {
         <Aba href="/" rotulo="Hoje" atual={area === 'hoje'} />
         <Aba href="/agenda" rotulo="Agenda" atual={area === 'agenda'} />
         <Aba href="/clientes" rotulo="Clientes" atual={area === 'clientes'} />
+        {/* Resultados é a área do computador: no celular e no tablet o link não aparece */}
+        <Aba href="/resultados" rotulo="Resultados" atual={area === 'resultados'} classe="so-computador" />
         <button className="marcar" onClick={marcar}>
           <Icone nome="mais" /><span>{rascunho && folha?.tipo !== 'marcar' && rascunho.passo !== 'cliente' ? 'Continuar' : 'Marcar'}</span>
         </button>
