@@ -1,10 +1,10 @@
-# Encaixe
+# Rafaela Holsbach Estética: agenda
 
 Agenda de trabalho para uma esteticista que atende sozinha. Funciona junto com o Google Agenda:
 marca, mostra o dia, registra o tempo real de cada atendimento e o pagamento, e aprende quanto tempo
 cada cliente costuma levar. Tem um modo de demonstração com dados fictícios.
 
-O nome "Encaixe" é provisório (muda em `src/lib/config.ts`).
+O nome do app é o da estética e muda num lugar só: `src/lib/config.ts`.
 
 ## Rodar no computador
 

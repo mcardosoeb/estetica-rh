@@ -87,7 +87,7 @@ test('Ajustes baixa as planilhas e a cópia de segurança', async ({ page }, inf
   await expect(dados.getByRole('link', { name: 'Atendimentos' })).toBeVisible();
   if (info.project.name === 'computador') {
     const [arquivo] = await Promise.all([page.waitForEvent('download'), dados.getByRole('link', { name: 'Clientes' }).click()]);
-    expect(arquivo.suggestedFilename()).toMatch(/^encaixe-demonstracao-clientes-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(arquivo.suggestedFilename()).toMatch(/^rafaela-holsbach-demonstracao-clientes-\d{4}-\d{2}-\d{2}\.csv$/);
   }
 
   const planilha = await page.request.get('/api/dados/exportar?tipo=atendimentos');

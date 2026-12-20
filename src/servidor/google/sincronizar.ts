@@ -130,7 +130,7 @@ export function corpoDoEvento(db: Banco, at: AtSync, comTitulo = true): EventoGo
   const rotulo = rotuloProcedimentos(nomes);
   return {
     id: at.google_id ?? at.id,
-    ...(comTitulo ? { summary: rotulo ? `${at.cliente_nome} (${rotulo})` : at.cliente_nome, description: `Marcado no ${APP.nome}.` } : {}),
+    ...(comTitulo ? { summary: rotulo ? `${at.cliente_nome} (${rotulo})` : at.cliente_nome, description: `Marcado pelo app ${APP.nome}.` } : {}),
     start: { dateTime: semMs(at.inicio), timeZone: APP.fuso },
     end: { dateTime: semMs(at.fim), timeZone: APP.fuso },
     transparency: 'opaque',

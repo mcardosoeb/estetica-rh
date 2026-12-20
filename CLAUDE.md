@@ -1,4 +1,4 @@
-# Encaixe: agenda da esteticista
+# Rafaela Holsbach Estética: agenda da esteticista
 
 App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Google Agenda dela
 (não substitui). Interface toda em português do Brasil. Leia também AGENTS.md (Next.js 16 tem mudanças).
@@ -40,7 +40,9 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - Despesas (`src/servidor/despesas.ts`, lançadas em Resultados). Dados (`src/servidor/dados.ts`, Ajustes): planilhas CSV
   para Excel (BOM, `;`, proteção contra fórmula), cópia de segurança (`db.backup`) e restaurar só nos dados reais
   (confere integridade, versão e mundo; guarda uma cópia do banco anterior ao lado; zera o syncToken do Google).
-- Nome do app provisório em `src/lib/config.ts` (APP.nome).
+- Nome do app = nome da estética, "Rafaela Holsbach Estética" (decisão do dono, 19/12), em `src/lib/config.ts`: `APP.nome`,
+  `APP.nomeCurto` (rótulo do ícone) e `APP.arquivo` (nomes de arquivos baixados). "encaixe" ficou só como prefixo interno
+  (chaves no aparelho, cache do service worker, propriedades privadas no Google): não trocar.
 
 ## Regras
 - Nunca alterar nem apagar eventos do Google que o app não criou sem ação clara dela. Nunca enviar convites ou e-mails às clientes.

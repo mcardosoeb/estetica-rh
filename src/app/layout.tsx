@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: { default: APP.nome, template: `%s | ${APP.nome}` },
   description: `Agenda de trabalho de ${APP.marca}`,
   applicationName: APP.nome,
-  appleWebApp: { capable: true, title: APP.nome, statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: APP.nomeCurto, statusBarStyle: 'black-translucent' },
   formatDetection: { telephone: false },
   robots: { index: false, follow: false },
 };

@@ -1,9 +1,15 @@
 /**
- * Configuração geral do app. O nome é provisório: troque aqui e ele muda em todo lugar
- * (título, PWA, telas). A marca é da esteticista e aparece só na logo.
+ * Configuração geral do app. O nome é o da estética: troque aqui e ele muda em todo lugar
+ * (título, ícone da tela inicial, arquivos baixados, descrição dos eventos no Google).
+ * "encaixe" segue só como prefixo interno (chaves no aparelho, cache, propriedades privadas
+ * dos eventos no Google): não trocar, ou o app perde o que já guardou.
  */
 export const APP = {
-  nome: 'Encaixe',
+  nome: 'Rafaela Holsbach Estética',
+  /** Rótulo do ícone na tela inicial (cabe pouco: uns 12 caracteres). */
+  nomeCurto: 'R. Holsbach',
+  /** Começo dos nomes de arquivos baixados (planilhas e cópia de segurança). */
+  arquivo: 'rafaela-holsbach',
   marca: 'Rafaela Holsbach Estética',
   fuso: 'America/Sao_Paulo',
   /** Dias de sessão no aparelho antes de pedir login de novo. */

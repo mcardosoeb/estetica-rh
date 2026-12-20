@@ -5,7 +5,6 @@ import { Suspense } from 'react';
 import { pedir } from '@/cliente/api';
 import { useApp } from '@/cliente/app';
 import { Logo } from '@/componentes/Logo';
-import { APP } from '@/lib/config';
 
 export function TelaEntrar() {
   const { estado, erroEstado, recarregarEstado, mudar } = useApp();
@@ -23,7 +22,7 @@ export function TelaEntrar() {
   return (
     <main className="entrar">
       <Logo tipo="completa" className="entrar-logo" />
-      <h1>{APP.nome}</h1>
+      <h1>Agenda</h1>
       <p className="entrar-texto">{demoPedeLogin ? 'Entre com a conta Google autorizada para ver a demonstração.' : 'Para ver a agenda de verdade, entre com a conta Google autorizada.'}</p>
       <a className="btn-primario largo" href={demoPedeLogin ? '/api/entrar/google?para=demo' : '/api/entrar/google'}>Entrar com Google</a>
       <Suspense fallback={null}><ErroDaEntrada /></Suspense>

@@ -4,7 +4,7 @@ import { APP } from '@/lib/config';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP.nome,
-    short_name: APP.nome,
+    short_name: APP.nomeCurto,
     description: `Agenda de trabalho de ${APP.marca}`,
     lang: 'pt-BR',
     start_url: '/',

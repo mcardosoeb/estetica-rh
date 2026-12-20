@@ -1,5 +1,5 @@
 /*
- * Encaixe: service worker simples.
+ * Service worker simples do app.
  * Guarda só a "casca" do app (páginas, scripts, ícones e logo) para abrir sem internet.
  * Os dados da agenda nunca passam por aqui: o próprio app guarda a última agenda no aparelho
  * e avisa que está sem internet. Pedidos para /api seguem sempre direto para o servidor.

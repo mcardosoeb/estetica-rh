@@ -20,8 +20,8 @@ de verificação do Google e a conexão não vence a cada 7 dias.
 
 1. Abra https://console.cloud.google.com e confira, no canto de cima, se é a conta certa.
 2. Clique no seletor de projetos (ao lado do logo do Google Cloud) e em **Novo projeto**.
-3. Nome: `Encaixe`. Clique em **Criar** e espere aparecer a notificação. Confira se o projeto
-   selecionado no topo é o `Encaixe`.
+3. Nome: `Agenda Rafaela Holsbach`. Clique em **Criar** e espere aparecer a notificação. Confira se o
+   projeto selecionado no topo é o `Agenda Rafaela Holsbach`.
 
 ## Passo 2: ligar a API do Google Agenda
 
@@ -31,7 +31,8 @@ de verificação do Google e a conexão não vence a cada 7 dias.
 ## Passo 3: configurar o login (Google Auth Platform)
 
 1. Abra https://console.cloud.google.com/auth/overview e clique em **Primeiros passos** (Get started).
-2. **Informações do app:** nome `Encaixe`; e-mail de suporte: a própria conta.
+2. **Informações do app:** nome `Rafaela Holsbach Estética` (é o nome que aparece na tela de login do Google);
+   e-mail de suporte: a própria conta.
 3. **Público** (Audience): escolha **Pessoal** (Personal). Essa escolha não pode ser trocada depois.
 4. **Informações de contato:** o mesmo e-mail.
 5. Aceite a política de dados de usuário e clique em **Criar**.
@@ -52,9 +53,9 @@ O app não pede acesso a e-mails, contatos, Drive nem a agendas de outras pessoa
 ## Passo 5: criar a credencial do app
 
 1. Abra https://console.cloud.google.com/auth/clients e clique em **Criar cliente**.
-2. Tipo de aplicativo: **Aplicativo da Web**. Nome: `Encaixe`.
+2. Tipo de aplicativo: **Aplicativo da Web**. Nome: `Agenda Rafaela Holsbach`.
 3. Em **URIs de redirecionamento autorizados**, adicione o endereço do app no Railway seguido de
-   `/api/google/retorno`. Exemplo: `https://encaixe-production.up.railway.app/api/google/retorno`
+   `/api/google/retorno`. Exemplo: `https://seu-app.up.railway.app/api/google/retorno`
    (use o seu endereço de verdade). Para testar no computador, adicione também
    `http://localhost:3000/api/google/retorno`.
 4. Clique em **Criar**.
@@ -73,7 +74,7 @@ No Railway, abra o serviço do app, vá em **Variables** e cadastre:
 | `GOOGLE_CLIENT_ID` | o ID do cliente (termina em `.apps.googleusercontent.com`) |
 | `GOOGLE_CLIENT_SECRET` | a chave secreta do cliente |
 | `CHAVE_CRIPTOGRAFIA` | uma chave aleatória para proteger os tokens (veja abaixo) |
-| `URL_BASE` | o endereço do app, sem barra no fim (ex.: `https://encaixe-production.up.railway.app`) |
+| `URL_BASE` | o endereço do app, sem barra no fim (ex.: `https://seu-app.up.railway.app`) |
 | `EMAILS_AUTORIZADOS` | o e-mail da conta que criou o projeto (pode ter mais de um, separados por vírgula) |
 | `DATA_DIR` | o caminho do volume onde ficam os dados (ex.: `/data`) |
 
@@ -130,6 +131,6 @@ Se a sua conta não mostrar a opção Pessoal, escolha **Externo** (External). O
   e basta tocar em **Conectar de novo**.
 - Para não vencer, o projeto precisa ir para **Em produção** (botão **Publicar app** em Público). Como o app
   não passou pela verificação do Google, aparece uma tela "O Google não verificou este app" na hora de
-  conectar: toque em **Avançado** e em **Acessar Encaixe**. Em produção a conexão não vence a cada 7 dias.
+  conectar: toque em **Avançado** e em **Acessar Rafaela Holsbach Estética**. Em produção a conexão não vence a cada 7 dias.
   Algumas contas estão com o botão **Publicar app** desativado; nesse caso, fica em teste e reconecta
   uma vez por semana.
