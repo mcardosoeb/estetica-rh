@@ -5,6 +5,7 @@
  * (transformar) ou por "Só procurar horário" (só a duração). Remarcar usa Horário → Confirmar.
  * O rascunho fica no aparelho: se ela sair no meio, continua de onde parou.
  */
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { RespostaAtendimento } from '@/cliente/acoes';
 import { pedir, useDados } from '@/cliente/api';
@@ -179,6 +180,12 @@ function PassoProcedimento({ r, set, titulo, passos, indice, voltar, fechar, rec
             <span className="escolha-sub">Procurar espaço sem escolher o procedimento agora</span>
           </span>
         </button>
+      )}
+      {dados && procs.length === 0 && (
+        <div className="folha-vazia">
+          <p className="folha-nota">Ainda não há procedimentos. Cadastre nome, preço e tempo médio para marcar por aqui.</p>
+          <Link className="btn-secundario" href="/ajustes/procedimentos" onClick={fechar}>Cadastrar procedimentos</Link>
+        </div>
       )}
       <ul className="lista-procs">
         {procs.map(p => {

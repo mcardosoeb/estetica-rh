@@ -120,6 +120,20 @@ test('entrar, conectar, marcar, mudar no Google, cancelar no app e desconectar',
   expect(diaDepois.compromissos.map(c => c.titulo)).not.toContain('Dentista');
 });
 
+test('a agenda real começa vazia e leva a cadastrar os procedimentos', async ({ page }) => {
+  await page.request.post(`${GOOGLE}/_controle/zerar`);
+  await page.goto('/api/entrar/google');
+  await expect(page.locator('nav .marcar')).toBeVisible();
+  await expect(page.getByText('Dados fictícios')).toHaveCount(0);
+  await page.locator('nav .marcar').click();
+  const folha = page.getByRole('dialog');
+  await folha.getByRole('button', { name: 'Só procurar horário' }).click();
+  await expect(folha.getByText(/Ainda não há procedimentos/)).toBeVisible();
+  await folha.getByRole('link', { name: 'Cadastrar procedimentos' }).click();
+  await expect(page).toHaveURL(/\/ajustes\/procedimentos$/);
+  await expect(page.getByText('Nenhum procedimento ainda.')).toBeVisible();
+});
+
 test('conta fora da lista de autorizados não entra', async ({ page }) => {
   await page.request.post(`${GOOGLE}/_controle/zerar`);
   await page.request.post(`${GOOGLE}/_controle/conta`, { data: { email: 'outra@teste.com' } });

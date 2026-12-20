@@ -159,6 +159,7 @@
 .folha-sub { font-size: 15px; line-height: 1.45; color: var(--text-2); margin: 2px 0 14px; }
 .folha-texto { font-size: 15px; line-height: 1.45; color: var(--text); margin: 8px 0; }
 .folha-nota { font-size: 14.5px; line-height: 1.45; color: var(--text-2); margin: 8px 0; }
+.folha-vazia { display: grid; justify-items: start; gap: 6px; margin: 10px 0 4px; }
 .folha-contexto { font-size: 14px; color: var(--free); margin: 0 0 12px; }
 .folha-quem { font-size: 15px; color: var(--text-2); margin: 0 0 10px; }
 .folha-google { font-size: 13.5px; color: var(--text-3); margin-top: 14px; }
