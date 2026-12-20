@@ -1,5 +1,5 @@
 'use client';
-/** Moldura do app: topo com a logo, as três áreas (e Resultados no computador), o botão Marcar sempre à mão, folhas e avisos. */
+/** Moldura do app: topo com a logo, as quatro áreas, o botão Marcar sempre à mão, folhas e avisos. */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useApp } from '@/cliente/app';
@@ -59,8 +59,7 @@ export function Casca({ children }: { children: React.ReactNode }) {
         <Aba href="/" rotulo="Hoje" atual={area === 'hoje'} />
         <Aba href="/agenda" rotulo="Agenda" atual={area === 'agenda'} />
         <Aba href="/clientes" rotulo="Clientes" atual={area === 'clientes'} />
-        {/* Resultados é a área do computador: no celular e no tablet o link não aparece */}
-        <Aba href="/resultados" rotulo="Resultados" atual={area === 'resultados'} classe="so-computador" />
+        <Aba href="/resultados" rotulo="Resultados" atual={area === 'resultados'} />
         <button className="marcar" onClick={marcar}>
           <Icone nome="mais" /><span>{textoMarcar}</span>
         </button>

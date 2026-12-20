@@ -112,7 +112,7 @@ test('pendentes: receber um pagamento antigo e finalizar o que ficou para trás'
   }
 });
 
-const TELAS = ['/', '/agenda', '/clientes', '/ajustes', '/ajustes/procedimentos'];
+const TELAS = ['/', '/agenda', '/clientes', '/resultados', '/ajustes', '/ajustes/procedimentos'];
 
 test('as telas abrem sem erros, sem rolagem para o lado e com alvos de toque do tamanho certo', async ({ page }, info) => {
   const erros: string[] = [];
@@ -296,4 +296,35 @@ test('o painel mostra os horários livres; quando os de hoje acabam, mostra os d
   await expect(lista.locator('.doca-titulo')).toHaveText(/^Livre (amanhã|segunda|terça|quarta|quinta|sexta|sábado)/);
   await lista.locator('.doca-livre').first().click();
   await expect(page.getByRole('dialog').locator('.folha-contexto')).toBeVisible();
+});
+
+test('cliente nova direto no Marcar, com nome e telefone', async ({ page }) => {
+  await abrirHoje(page);
+  await page.locator('.tl .livre').first().click();
+  const folha = page.getByRole('dialog');
+  await folha.getByRole('button', { name: 'Cliente nova' }).click();
+  await folha.getByLabel('Nome').fill('bianca teste nova');
+  await folha.getByLabel('Telefone (opcional)').fill('(44) 98888-1234');
+  await folha.getByRole('button', { name: 'Salvar e continuar' }).click();
+  await folha.locator('.proc-principal').first().click();
+  await folha.getByRole('button', { name: /^Marcar( mesmo assim)?$/ }).click();
+  await expect(page.locator('.aviso')).toContainText('Marcado: Bianca');
+  const todas = await (await page.request.get('/api/clientes?todas=1')).json() as { clientes: { nome: string; telefone?: string | null }[] };
+  expect(todas.clientes.some(c => c.nome === 'Bianca Teste Nova')).toBeTruthy();
+});
+
+test('ao finalizar, agendar o retorno abre o Marcar com a mesma cliente e o mesmo procedimento', async ({ page }) => {
+  await abrirHoje(page);
+  const doca = page.locator('.doca');
+  const nome = (await doca.locator('.doca-nome').first().textContent())!.split(' ')[0];
+  await doca.getByRole('button', { name: 'Finalizar' }).click();
+  const folha = page.getByRole('dialog');
+  await folha.getByLabel(`Agendar o retorno de ${nome}`).check();
+  await folha.getByRole('button', { name: 'Pix', exact: true }).click();
+  await expect(page.locator('.aviso')).toContainText(`${nome} finalizada`);
+  // já no passo do horário: escolhe o dia e o primeiro horário
+  await folha.locator('.chips-dias .chip').filter({ hasNotText: 'Outro dia' }).first().click();
+  await folha.locator('.horarios .horario').first().click();
+  await folha.getByRole('button', { name: /^Marcar( mesmo assim)?$/ }).click();
+  await expect(page.locator('.aviso')).toContainText(`Marcado: ${nome}`);
 });

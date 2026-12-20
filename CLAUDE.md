@@ -33,6 +33,8 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   por dia (`CalendarioMes.tsx`, `/api/contagem`; tocar abre `/agenda?dia=`). No celular e tablet o painel abre pelos três
   pontinhos (gaveta). O painel sempre lista horários livres: os de hoje que ainda não passaram ou, se acabaram (fim do dia, folga),
   os do próximo dia de trabalho (`/api/horarios?a_partir=`). Ajustes com ícone de engrenagem. Semana só com o nome da cliente. Horários vagos em dourado claro (`--vago*` em globals.css).
+- Marcar tem "Cliente nova" (nome e telefone sem sair do Marcar). Finalizar tem "Agendar o retorno" (e o card de um
+  atendimento finalizado também): abre o Marcar com a mesma cliente e os mesmos procedimentos (`rascunhoRetorno`).
 - Telefone da cliente abre a conversa no WhatsApp (`linkWhatsApp` em `src/lib/texto.ts`, link wa.me com 55; sem número válido, liga).
 - Duração sugerida (`src/lib/duracao.ts`): tempo salvo > mediana dos últimos 5 reais (3+) > tempo médio. Mais rápida: lembra sozinho (visível no Finalizar). Mais lenta: pergunta.
 - Google Agenda (`src/servidor/google/`): OAuth próprio com PKCE (`oauth.ts`; login pede só `openid email`, conectar pede
@@ -44,8 +46,8 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   mudança, ao abrir o app e a cada minuto com ele aberto (`sincronizarSePreciso` no GET /api/estado), uma rodada por vez.
   Trocar de agenda leva os próximos atendimentos (move, mesmo id). Com o Google ligado, a demonstração pede login.
   Testes: `tests/google.test.ts` contra `tests/google-falso.ts`. Guia das credenciais (modo Pessoal): `docs/google-agenda.md`.
-- Resultados (`/resultados`, regras em `src/lib/resultados.ts`, consulta em `src/servidor/resultados.ts`): só no computador
-  (aba aparece com `(min-width: 1000px) and (hover: hover) and (pointer: fine)`; tablet deitado continua tablet).
+- Resultados (`/resultados`, regras em `src/lib/resultados.ts`, consulta em `src/servidor/resultados.ts`): aba em todos os
+  tamanhos (pedido do dono, 20/12; no celular estreito as abas ficam mais compactas para caber com o Marcar).
   Recebido pela data do pagamento; período em andamento comparado com o anterior cortado no mesmo ponto; sem despesas
   nem lucro (decisão do dono, 20/12: o app registra atendimentos e ganhos); horário livre = mesma regra dos horários livres da agenda, só o que já passou (vãos menores que o
   menor procedimento não contam); falta/cancelamento: minutos vazios contam como perdidos (não como livres), valor perdido

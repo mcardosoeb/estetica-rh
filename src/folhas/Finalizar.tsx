@@ -8,12 +8,13 @@ import { useMemo, useState } from 'react';
 import { useAcoes } from '@/cliente/acoes';
 import { useDados } from '@/cliente/api';
 import { useAgora, useApp } from '@/cliente/app';
+import { rascunhoRetorno } from '@/cliente/rascunho';
 import { centavosDeTexto, reais } from '@/lib/dinheiro';
 import { lerDia } from '@/lib/dia';
 import type { AvaliacaoFim } from '@/lib/duracao';
 import { fraseDia, hh, paraLocal } from '@/lib/tempo';
 import { primeiroNome } from '@/lib/texto';
-import type { AtendimentoDTO, DiaDTO, Pagamento } from '@/lib/tipos';
+import type { AtendimentoDTO, DiaDTO, Pagamento, ProcedimentoDTO } from '@/lib/tipos';
 import { Folha } from '@/componentes/Folha';
 import { Carregando } from '@/componentes/Estados';
 import { CamposHorario } from './comum';
@@ -21,7 +22,7 @@ import { CamposHorario } from './comum';
 interface Detalhe { atendimento: AtendimentoDTO; previa: AvaliacaoFim | null }
 
 export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepois: string | null }) {
-  const { fechar } = useApp();
+  const { fechar, abrir, setRascunho } = useApp();
   const agora = useAgora();
   const local = paraLocal(agora);
   const [horarios, setHorarios] = useState<{ inicio: number; fim: number } | null>(null);
@@ -39,6 +40,9 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
   const [lembrar, setLembrar] = useState(true);
   const [atualizar, setAtualizar] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  // agendar o retorno: depois de finalizar, abre o Marcar com a mesma cliente e os mesmos procedimentos
+  const [retorno, setRetorno] = useState(false);
+  const { dados: catalogo } = useDados<{ procedimentos: ProcedimentoDTO[] }>('/api/procedimentos');
 
   const a = dados?.atendimento;
   const proxima = useMemo(() => {
@@ -69,7 +73,11 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
       lembrarMaisRapido: previa?.lembrarMaisRapido && lembrar ? previa.lembrarMaisRapido : null,
       atualizarPara: previa?.perguntarAtualizar && atualizar ? previa.perguntarAtualizar : null,
     }, { proxima: proxima && proxima.id !== a.id ? proxima : null, iniciarDepois: depois });
-    if (!ok) setEnviando(false);
+    if (!ok) { setEnviando(false); return; }
+    if (retorno) {
+      setRascunho(rascunhoRetorno(a, catalogo?.procedimentos ?? []));
+      abrir({ tipo: 'marcar' });
+    }
   };
 
   const confirmarValor = () => {
@@ -117,6 +125,11 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
       {previa && !previa.valida && (inicioReal != null) && (
         <p className="folha-nota">Esse tempo parece fora do normal para {a.rotulo}. Ele fica registrado, mas não entra na conta do tempo de {nome}.</p>
       )}
+
+      <label className="lembrar">
+        <input type="checkbox" checked={retorno} onChange={e => setRetorno(e.target.checked)} />
+        <span>Agendar o retorno de {nome}</span>
+      </label>
 
       <p className="pergunta" id="como-pagou">Como pagou?</p>
       <div className="grade-pagamento" role="group" aria-labelledby="como-pagou">

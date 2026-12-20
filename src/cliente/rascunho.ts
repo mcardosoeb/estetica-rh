@@ -71,6 +71,20 @@ export function rascunhoVazio(parcial: Partial<Rascunho> = {}): Rascunho {
   };
 }
 
+/**
+ * Retorno: um novo horário para a mesma cliente e os mesmos procedimentos (continuidade do tratamento).
+ * Começa na escolha do horário; sem os procedimentos (apagados), começa na escolha do procedimento.
+ */
+export function rascunhoRetorno(
+  a: { clienteId: string; cliente: string; procedimentos: { id: string }[] },
+  catalogo: { id: string; nome: string; preco: number; tempoMedio: number }[],
+): Rascunho {
+  const porId = new Map(catalogo.map(p => [p.id, p]));
+  const procs = a.procedimentos.map(p => porId.get(p.id)).filter(p => p != null).map(p => ({ id: p.id, nome: p.nome, preco: p.preco, tempoMedio: p.tempoMedio }));
+  const todos = procs.length === a.procedimentos.length && procs.length > 0;
+  return rascunhoVazio({ clienteId: a.clienteId, clienteNome: a.cliente, procs: todos ? procs : [], passo: todos ? 'horario' : 'procedimento' });
+}
+
 /* ------------------------------------------------------------------ guardado no aparelho */
 
 const CHAVE = 'encaixe:rascunho';

@@ -6,11 +6,11 @@ import { useState } from 'react';
 import { useAcoes, type RespostaAtendimento } from '@/cliente/acoes';
 import { pedir, useDados } from '@/cliente/api';
 import { useAgora, useApp } from '@/cliente/app';
-import { rascunhoVazio } from '@/cliente/rascunho';
+import { rascunhoRetorno, rascunhoVazio } from '@/cliente/rascunho';
 import { reais } from '@/lib/dinheiro';
 import { diasEntre, fraseDia, hh, minutosTexto, paraLocal } from '@/lib/tempo';
 import { fraseDoPagamento, maiuscula, primeiroNome } from '@/lib/texto';
-import type { AtendimentoDTO } from '@/lib/tipos';
+import type { AtendimentoDTO, ProcedimentoDTO } from '@/lib/tipos';
 import { Folha } from '@/componentes/Folha';
 import { Carregando } from '@/componentes/Estados';
 import { CamposHorario } from './comum';
@@ -20,6 +20,7 @@ export function FolhaDetalhe({ id }: { id: string }) {
   const { dados } = useDados<{ atendimento: AtendimentoDTO }>(`/api/atendimentos/${id}`);
   const acoes = useAcoes();
   const agora = useAgora();
+  const { dados: catalogo } = useDados<{ procedimentos: ProcedimentoDTO[] }>('/api/procedimentos');
   const [confirmarCancelar, setConfirmarCancelar] = useState(false);
   const [corrigindo, setCorrigindo] = useState<{ inicio: number; fim: number } | null>(null);
   const [obs, setObs] = useState<string | null>(null);
@@ -81,6 +82,9 @@ export function FolhaDetalhe({ id }: { id: string }) {
     corpo = (
       <>
         <p className="folha-texto">{feito} {a.pago ? `${reais(a.valor ?? a.preco)} ${fraseDoPagamento(a.pagamento ?? 'pix')}.` : `${reais(a.valor ?? a.preco)} a receber.`}</p>
+        <div className="grade-acoes">
+          <button className="btn-secundario" onClick={() => { setRascunho(rascunhoRetorno(a, catalogo?.procedimentos ?? [])); abrir({ tipo: 'marcar' }); }}>Agendar retorno</button>
+        </div>
         {a.medicaoValida === false && <p className="folha-nota">Esse tempo parece um engano e não entra na conta do tempo de {primeiroNome(a.cliente)}.</p>}
         {!a.pago && (
           <>

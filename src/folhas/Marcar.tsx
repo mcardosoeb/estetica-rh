@@ -80,6 +80,10 @@ function PassoCliente({ r, set, titulo, passos, indice, voltar, fechar, recomeca
   const { mudar } = useApp();
   const [q, setQ] = useState('');
   const [busca, setBusca] = useState('');
+  // cliente nova com nome e telefone, sem sair do Marcar
+  const [criando, setCriando] = useState(false);
+  const [novoNome, setNovoNome] = useState('');
+  const [novoTel, setNovoTel] = useState('');
   useEffect(() => {
     const t = window.setTimeout(() => setBusca(q.trim()), 150);
     return () => window.clearTimeout(t);
@@ -92,13 +96,34 @@ function PassoCliente({ r, set, titulo, passos, indice, voltar, fechar, recomeca
     const temProc = r.procs.length > 0 || r.soDuracao;
     set({ clienteId: c.id, clienteNome: c.nome, habitual: c.habitual, passo: temProc && (r.inicio != null || r.espaco) ? 'confirmar' : 'procedimento' });
   };
-  const nova = async () => {
-    const nome = capitalizarNome(q);
+  const nova = async (texto: string, telefone?: string) => {
+    const nome = capitalizarNome(texto);
     if (!nome) return;
     const id = novoIdLocal();
-    const resp = await mudar(() => pedir<{ id: string; nome: string }>('/api/clientes', { metodo: 'POST', corpo: { id, nome } }));
+    const tel = telefone?.trim();
+    const resp = await mudar(() => pedir<{ id: string; nome: string }>('/api/clientes', { metodo: 'POST', corpo: tel ? { id, nome, telefone: tel } : { id, nome } }));
     if (resp) escolher({ id: resp.id, nome, habitual: null });
   };
+  const abrirCadastro = () => { setNovoNome(capitalizarNome(q)); setNovoTel(''); setCriando(true); };
+
+  if (criando) {
+    return (
+      <Folha titulo={titulo} onFechar={fechar} onVoltar={() => setCriando(false)} passos={passos} passo={indice} classe="folha-marcar folha-form"
+        rodape={<button className="btn-primario largo" disabled={!novoNome.trim()} onClick={() => void nova(novoNome, novoTel)}>Salvar e continuar</button>}>
+        <Contexto r={r} />
+        <h2 className="folha-subtitulo">Cliente nova</h2>
+        <label className="campo">
+          <span>Nome</span>
+          <input value={novoNome} maxLength={80} onChange={e => setNovoNome(e.target.value)} autoComplete="off" autoCapitalize="words" autoFocus />
+        </label>
+        <label className="campo">
+          <span>Telefone (opcional)</span>
+          <input value={novoTel} maxLength={30} inputMode="tel" type="tel" onChange={e => setNovoTel(e.target.value)} placeholder="(44) 90000-0000" autoComplete="off" />
+          <span className="campo-dica">Com o telefone, o card do agendamento abre a conversa no WhatsApp.</span>
+        </label>
+      </Folha>
+    );
+  }
 
   const rodape = !r.espaco && !r.googleId && !r.editId
     ? <button className="btn-secundario largo" onClick={() => set({ clienteId: null, clienteNome: null, habitual: null, passo: 'procedimento' })}>Só procurar horário</button>
@@ -111,6 +136,7 @@ function PassoCliente({ r, set, titulo, passos, indice, voltar, fechar, recomeca
         <span className="busca-ico"><Icone nome="busca" /></span>
         <input type="search" placeholder="Buscar cliente" aria-label="Buscar cliente" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" enterKeyHint="search" />
       </label>
+      <button className="btn-secundario largo nova-cliente" onClick={abrirCadastro}><Icone nome="mais" /><span>Cliente nova</span></button>
       {!busca && <p className="rotulo-lista">Recentes</p>}
       <div className="lista-escolha">
         {lista?.map(c => (
@@ -123,7 +149,7 @@ function PassoCliente({ r, set, titulo, passos, indice, voltar, fechar, recomeca
         ))}
         {busca && lista && lista.length === 0 && <p className="folha-nota">Nenhuma cliente com esse nome.</p>}
         {busca && (
-          <button className="escolha nova" onClick={() => void nova()}>
+          <button className="escolha nova" onClick={() => void nova(q)}>
             <span className="escolha-texto">
               <span className="escolha-titulo">Nova cliente: {capitalizarNome(q)}</span>
               <span className="escolha-sub">Só o nome. Telefone depois, se quiser.</span>

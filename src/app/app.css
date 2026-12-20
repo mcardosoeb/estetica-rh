@@ -31,7 +31,12 @@
 .aba { min-height: 44px; padding: 0 10px; display: flex; align-items: center; font-size: 14.5px; color: var(--text-2); text-decoration: none; border-radius: 10px; }
 .aba.atual { color: var(--text); font-weight: 680; box-shadow: inset 0 -2px 0 var(--text); border-radius: 0; }
 /* Resultados só no computador (mouse e tela larga): tablet deitado continua sendo tablet */
-.abas .so-computador { display: none; }
+/* celular estreito: as quatro áreas e o Marcar cabem numa linha */
+@media (max-width: 430px) {
+  .abas { padding-left: 4px; padding-right: 6px; }
+  .aba { padding: 0 6px; font-size: 14px; }
+  .marcar { padding: 0 12px 0 9px; font-size: 15px; gap: 4px; }
+}
 .marcar { margin-left: auto; min-height: 42px; padding: 0 16px 0 12px; border-radius: 21px; background: var(--block); color: var(--block-ink); font-size: 15.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
 .marcar .ico { width: 19px; height: 19px; stroke-width: 2.4; }
 /* peças que só existem na tela larga (esconder e mostrar menu e painel) */
@@ -206,6 +211,9 @@
 .campos-horario { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .campos-horario label, .campo { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--text-2); }
 .campo { margin-top: 14px; }
+.folha-subtitulo { font-size: 17px; font-weight: 700; margin: 6px 0 0; }
+.nova-cliente { margin-top: 10px; min-height: 44px; }
+.nova-cliente .ico { width: 18px; height: 18px; }
 .campos-horario input, .campo input, .campo textarea, .expediente-horas input, .form-dia input {
   min-height: 48px; background: rgba(255, 255, 255, .08); border: 1.5px solid transparent; border-radius: 10px; color: var(--text); font-size: 17px; padding: 0 12px; color-scheme: dark;
 }
@@ -641,7 +649,6 @@
 /* ---------------------------------------------------------------- só computador (mouse e tela larga) */
 @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
   .casca { grid-template-columns: 104px minmax(0, 1fr); }
-  .abas .so-computador { display: flex; }
 }
 
 @media (prefers-reduced-motion: reduce) {

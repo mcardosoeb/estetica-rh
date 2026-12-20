@@ -10,12 +10,13 @@ test.beforeEach(async ({ page, baseURL }) => {
   expect(r.ok()).toBeTruthy();
 });
 
-test('Resultados só aparece no menu do computador', async ({ page }, info) => {
+test('Resultados aparece no menu em todos os tamanhos e abre', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.tl')).toBeVisible();
   const link = page.getByRole('link', { name: 'Resultados' });
-  if (info.project.name === 'computador') await expect(link).toBeVisible();
-  else await expect(link).toBeHidden();
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/\/resultados$/);
 });
 
 test('Resultados do mês: números, gráfico com tabela e dica, sem despesas', async ({ page }, info) => {
