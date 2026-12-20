@@ -57,8 +57,9 @@ for (const [nome, viewport] of Object.entries(TAMANHOS)) {
   await foto('2-marcar-cliente');
   await folha.locator('.lista-escolha .escolha').first().click();
   await foto('3-marcar-procedimento');
-  const comoSempre = folha.locator('.escolha.habitual');
-  await ((await comoSempre.count()) ? comoSempre : folha.locator('.proc-principal').first()).click();
+  await folha.locator('.proc-principal').first().waitFor();
+  if (!(await folha.locator('.escolha.habitual.marcado').count())) await folha.locator('.proc-principal').first().click();
+  await folha.getByRole('button', { name: /^Seguir com / }).click();
   await folha.locator('.copiar-texto').waitFor();
   await foto('4-marcar-horario');
   await folha.locator('.horarios .horario').first().click();

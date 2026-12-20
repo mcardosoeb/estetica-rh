@@ -165,9 +165,13 @@ function PassoCliente({ r, set, titulo, passos, indice, voltar, fechar, recomeca
 
 function PassoProcedimento({ r, set, titulo, passos, indice, voltar, fechar, recomecar }: PassoProps) {
   const { dados } = useDados<{ procedimentos: ProcedimentoDTO[] }>('/api/procedimentos');
-  const [sel, setSel] = useState<ProcEscolhido[]>(r.procs);
+  // null = ainda não mexeu: vale o de sempre da cliente (já marcado), se houver
+  const [escolhidos, setSel] = useState<ProcEscolhido[] | null>(r.procs.length ? r.procs : null);
   const procs = dados?.procedimentos ?? [];
   const porId = new Map(procs.map(p => [p.id, p]));
+  const habitual = r.habitual && r.habitual.procedimentos.every(p => porId.has(p.id)) ? r.habitual : null;
+  const doHabitual = habitual ? habitual.procedimentos.map(p => { const x = porId.get(p.id)!; return { id: x.id, nome: x.nome, preco: x.preco, tempoMedio: x.tempoMedio }; }) : [];
+  const sel = escolhidos ?? doHabitual;
 
   const seguir = (lista: ProcEscolhido[]) => {
     const jaTemHorario = r.inicio != null || !!r.espaco;
@@ -179,9 +183,9 @@ function PassoProcedimento({ r, set, titulo, passos, indice, voltar, fechar, rec
     });
   };
   const alternar = (p: ProcedimentoDTO) => {
-    setSel(s => (s.some(x => x.id === p.id) ? s.filter(x => x.id !== p.id) : [...s, { id: p.id, nome: p.nome, preco: p.preco, tempoMedio: p.tempoMedio }]));
+    setSel(sel.some(x => x.id === p.id) ? sel.filter(x => x.id !== p.id) : [...sel, { id: p.id, nome: p.nome, preco: p.preco, tempoMedio: p.tempoMedio }]);
   };
-  const habitual = r.habitual && r.habitual.procedimentos.every(p => porId.has(p.id)) ? r.habitual : null;
+  const ehHabitual = !!habitual && sel.length === habitual.procedimentos.length && habitual.procedimentos.every(p => sel.some(x => x.id === p.id));
 
   const rodape = sel.length > 0
     ? <button className="btn-primario largo" onClick={() => seguir(sel)}>Seguir com {rotuloProcedimentos(sel.map(p => p.nome))}</button>
@@ -192,7 +196,8 @@ function PassoProcedimento({ r, set, titulo, passos, indice, voltar, fechar, rec
       <Contexto r={r} />
       <p className="folha-quem">{r.clienteNome ?? 'Sem cliente por enquanto'}</p>
       {habitual && (
-        <button className="escolha habitual" onClick={() => seguir(habitual.procedimentos.map(p => { const x = porId.get(p.id)!; return { id: x.id, nome: x.nome, preco: x.preco, tempoMedio: x.tempoMedio }; }))}>
+        <button className={`escolha habitual${ehHabitual ? ' marcado' : ''}`} aria-pressed={ehHabitual}
+          onClick={() => setSel(ehHabitual ? [] : doHabitual)}>
           <span className="escolha-texto">
             <span className="escolha-titulo">{habitual.rotulo}</span>
             <span className="escolha-sub">{r.retorno ? habitual.motivo : `Como sempre. ${habitual.motivo}`}</span>
@@ -219,12 +224,13 @@ function PassoProcedimento({ r, set, titulo, passos, indice, voltar, fechar, rec
           const marcado = sel.some(x => x.id === p.id);
           return (
             <li key={p.id} className={`proc${marcado ? ' marcado' : ''}`}>
-              <button className="proc-principal" onClick={() => seguir([{ id: p.id, nome: p.nome, preco: p.preco, tempoMedio: p.tempoMedio }])}>
-                <span className="escolha-titulo">{p.nome}</span>
-                <span className="escolha-sub">{minutosTexto(p.tempoMedio)}, {reais(p.preco)}</span>
-              </button>
-              <button className="proc-somar" onClick={() => alternar(p)} aria-pressed={marcado} aria-label={`${marcado ? 'Tirar' : 'Somar'} ${p.nome}`}>
-                <Icone nome={marcado ? 'check' : 'mais'} />
+              {/* tocar só marca ou desmarca (pode somar vários); seguir é no botão de baixo (pedido do dono, 20/12) */}
+              <button className="proc-principal" onClick={() => alternar(p)} aria-pressed={marcado}>
+                <span className="escolha-texto">
+                  <span className="escolha-titulo">{p.nome}</span>
+                  <span className="escolha-sub">{minutosTexto(p.tempoMedio)}, {reais(p.preco)}</span>
+                </span>
+                <span className="proc-somar" aria-hidden="true"><Icone nome={marcado ? 'check' : 'mais'} /></span>
               </button>
             </li>
           );

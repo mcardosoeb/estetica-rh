@@ -43,8 +43,8 @@ export function TelaHoje() {
         <div key={data} className={`hoje-outro${direcao ? ` entra-${direcao}` : ''}`}>
           <div className="cabeca-dia">
             <div className="cabeca-linha">
-              <NavDias onIr={ir} />
               <h1 className="data">{rotuloDia(data, hoje) === 'Amanhã' || rotuloDia(data, hoje) === 'Ontem' ? `${rotuloDia(data, hoje)}, ${nomeDoDia(data).split(', ')[1]}` : nomeDoDia(data)}</h1>
+              <NavDias onIr={ir} />
               <button className="btn-texto" onClick={() => { setDirecao(desloc > 0 ? 'dir' : 'esq'); setDesloc(0); }}>Hoje</button>
             </div>
           </div>
@@ -104,10 +104,10 @@ function DiaDeHoje({ onIr, direcao }: { onIr: (n: number) => void; direcao: '' |
       <div className="cabeca-dia">
         <div className="cabeca-linha">
           <button className={`icon-btn so-estreito seta-gaveta${gaveta ? ' aberta' : ''}`} onClick={() => setGaveta(true)} aria-label="Abrir o painel: calendário e finalizados" aria-expanded={gaveta}>
-            <Icone nome="avancar" />
+            <Icone nome="avancar-duplo" />
           </button>
-          <NavDias onIr={onIr} />
           <h1 className="data">{dia.nome}</h1>
+          <NavDias onIr={onIr} />
         </div>
         {dia.especial && <p className="especial">{dia.especial}{dia.expediente ? `, ${hh(dia.expediente.abre)} às ${hh(dia.expediente.fecha)}` : ''}</p>}
         <AvisosGoogle />
@@ -137,7 +137,7 @@ function DiaDeHoje({ onIr, direcao }: { onIr: (n: number) => void; direcao: '' |
           onClick={() => trocarPainel(painel === 'aberto' ? 'fechado' : 'aberto')}
           aria-label={painel === 'aberto' ? 'Esconder o painel' : 'Mostrar o painel'} aria-expanded={painel === 'aberto'}
           title={painel === 'aberto' ? 'Esconder o painel' : 'Mostrar o painel'}>
-          <Icone nome="avancar" />
+          <Icone nome="avancar-duplo" />
         </button>
       )}
       {gaveta && leitura && (
@@ -308,7 +308,7 @@ function Gaveta({ onFechar, children }: { onFechar: () => void; children: React.
       <div className="folha-fundo" onClick={fechar} aria-hidden="true" />
       <aside className="gaveta" role="dialog" aria-modal="true" aria-label="Painel do dia">
         <div className="gaveta-topo">
-          <button className="icon-btn seta-fechar" onClick={fechar} aria-label="Fechar o painel" autoFocus><Icone nome="voltar" /></button>
+          <button className="icon-btn seta-fechar" onClick={fechar} aria-label="Fechar o painel" autoFocus><Icone nome="voltar-duplo" /></button>
         </div>
         {children}
       </aside>

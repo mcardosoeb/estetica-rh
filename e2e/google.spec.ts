@@ -70,8 +70,9 @@ test('entrar, conectar, marcar, mudar no Google, cancelar no app e desconectar',
   await page.locator('nav .marcar').click();
   const folha = page.getByRole('dialog');
   await folha.locator('.lista-escolha .escolha').first().click();
-  const comoSempre = folha.locator('.escolha.habitual');
-  await ((await comoSempre.count()) ? comoSempre : folha.locator('.proc-principal').first()).click();
+  await folha.locator('.proc-principal').first().waitFor();
+  if (!(await folha.locator('.escolha.habitual.marcado').count())) await folha.locator('.proc-principal').first().click();
+  await folha.getByRole('button', { name: /^Seguir com / }).click();
   await folha.locator('.chips-dias .chip', { hasText: alvo.rotulo }).click();
   await folha.locator('.horarios .horario').first().click();
   await folha.getByRole('button', { name: /^Marcar( mesmo assim)?$/ }).click();

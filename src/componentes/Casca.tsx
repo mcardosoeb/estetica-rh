@@ -76,7 +76,7 @@ export function Casca({ children }: { children: React.ReactNode }) {
       {/* seta flutuante na borda do menu: esconde e mostra a coluna (gira para o lado em que a coluna vai) */}
       <button className="alternar-coluna alternar-menu so-largo" onClick={() => trocarMenu(menu === 'aberto' ? 'fechado' : 'aberto')}
         aria-label={menu === 'aberto' ? 'Esconder o menu' : 'Mostrar o menu'} aria-expanded={menu === 'aberto'} title={menu === 'aberto' ? 'Esconder o menu' : 'Mostrar o menu'}>
-        <Icone nome="voltar" />
+        <Icone nome="voltar-duplo" />
       </button>
       <AvisoFlutuante />
       {folha && <Folhas />}

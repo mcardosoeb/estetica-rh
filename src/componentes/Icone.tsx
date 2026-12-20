@@ -6,6 +6,9 @@ const CAMINHOS = {
   fechar: <path d="M6 6l12 12M18 6L6 18" />,
   voltar: <path d="M15 5l-7 7 7 7" />,
   avancar: <path d="M9 5l7 7-7 7" />,
+  // duas setas, uma atrás da outra: abre ou fecha uma coluna do lado
+  'avancar-duplo': <path d="M6 5l7 7-7 7M12 5l7 7-7 7" />,
+  'voltar-duplo': <path d="M18 5l-7 7 7 7M12 5l-7 7 7 7" />,
   busca: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></>,
   copiar: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
   telefone: <path d="M6.6 4h2.6l1.4 4-2 1.3a10.5 10.5 0 0 0 6.1 6.1l1.3-2 4 1.4v2.6A2 2 0 0 1 18 19.5 15.5 15.5 0 0 1 4.5 6 2 2 0 0 1 6.6 4z" />,

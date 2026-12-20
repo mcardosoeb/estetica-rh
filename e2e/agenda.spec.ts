@@ -37,8 +37,10 @@ test('marcar para uma cliente que já existe em até 6 toques e menos de 15 segu
   const cliente = folha.locator('.lista-escolha .escolha').first();
   const nome = (await cliente.locator('.escolha-titulo').textContent())!.split(' ')[0];
   await tocar(cliente);
-  const comoSempre = folha.locator('.escolha.habitual');
-  await tocar((await comoSempre.count()) ? comoSempre : folha.locator('.proc-principal').first());
+  // o de sempre já vem marcado; tocar num procedimento só marca (seguir é no botão de baixo)
+  await expect(folha.locator('.proc-principal').first()).toBeVisible();
+  if (!(await folha.locator('.escolha.habitual.marcado').count())) await tocar(folha.locator('.proc-principal').first());
+  await tocar(folha.getByRole('button', { name: /^Seguir com / }));
   await tocar(folha.locator('.chips-dias .chip', { hasText: alvo!.rotulo }));
   await tocar(folha.locator('.horarios .horario').first());
   await tocar(folha.getByRole('button', { name: /^Marcar( mesmo assim)?$/ }));
@@ -59,6 +61,7 @@ test('Copiar horários monta a mensagem para a cliente', async ({ page, context,
   const folha = page.getByRole('dialog');
   await folha.getByRole('button', { name: 'Só procurar horário' }).click();
   await folha.locator('.proc-principal').first().click();
+  await folha.getByRole('button', { name: /^Seguir com / }).click();
   const texto = folha.locator('.copiar-texto');
   await expect(texto).toHaveText(/^Tenho .+ às \d{1,2}h(\d{2})?.*(Qual fica melhor\?|Pode ser\?)$/);
   await folha.getByRole('button', { name: 'Copiar horários' }).click();
@@ -85,7 +88,9 @@ test('marcar num espaço livre da linha do tempo', async ({ page }) => {
   await page.locator('.tl .livre').first().click();
   const folha = page.getByRole('dialog');
   await folha.locator('.lista-escolha .escolha').first().click();
-  await folha.locator('.proc-principal').first().click();
+  await expect(folha.locator('.proc-principal').first()).toBeVisible();
+  if (!(await folha.locator('.escolha.habitual.marcado').count())) await folha.locator('.proc-principal').first().click();
+  await folha.getByRole('button', { name: /^Seguir com / }).click();
   await expect(folha.locator('dl.confirmar')).toContainText('Hoje');
   await folha.getByRole('button', { name: /^Marcar( mesmo assim)?$/ }).click();
   await expect(page.locator('.aviso')).toContainText('Marcado:');
@@ -158,7 +163,17 @@ test('passar o dedo ou as setas levam ao dia seguinte e voltam', async ({ page }
   await abrirHoje(page);
   const titulo = page.locator('.cabeca-dia .data').first();
   const hoje = await titulo.textContent();
-  await page.getByRole('button', { name: 'Próximo dia' }).first().click();
+  const proximo = page.getByRole('button', { name: 'Próximo dia' }).first();
+  if ((info.project.use.viewport?.width ?? 0) < 600) {
+    // no celular não há setas: troca de dia passando o dedo
+    await expect(proximo).toBeHidden();
+    await deslizar(page, '.tl-rolagem', -1);
+  } else {
+    // setas à direita da data (longe da seta do painel)
+    const data = (await titulo.boundingBox())!;
+    expect((await proximo.boundingBox())!.x).toBeGreaterThan(data.x + data.width - 1);
+    await proximo.click();
+  }
   await expect(titulo).not.toHaveText(hoje!);
   await expect(page.getByRole('button', { name: 'Hoje', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Hoje', exact: true }).click();
@@ -329,7 +344,13 @@ test('cliente nova direto no Marcar, com nome e telefone', async ({ page }) => {
   await folha.getByLabel('Nome').fill('bianca teste nova');
   await folha.getByLabel('Telefone (opcional)').fill('(44) 98888-1234');
   await folha.getByRole('button', { name: 'Salvar e continuar' }).click();
-  await folha.locator('.proc-principal').first().click();
+  // tocar no procedimento só marca: dá para somar vários e seguir no botão de baixo
+  await folha.locator('.proc-principal').nth(0).click();
+  await folha.locator('.proc-principal').nth(1).click();
+  await expect(folha.locator('.proc-principal').nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(folha.locator('.proc-principal').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(folha.getByRole('button', { name: /^Seguir com / })).toContainText('+');
+  await folha.getByRole('button', { name: /^Seguir com / }).click();
   await folha.getByRole('button', { name: /^Marcar( mesmo assim)?$/ }).click();
   await expect(page.locator('.aviso')).toContainText('Marcado: Bianca');
   const todas = await (await page.request.get('/api/clientes?todas=1')).json() as { clientes: { nome: string; telefone?: string | null }[] };
@@ -348,7 +369,8 @@ test('ao finalizar, agendar o retorno abre o Marcar na escolha do procedimento, 
   // começa no procedimento (o retorno pode ser para outro); o de agora vem como atalho
   await expect(folha.locator('.folha-quem')).toContainText(nome);
   await expect(folha.locator('.escolha.habitual')).toContainText('O mesmo de agora');
-  await folha.locator('.proc-principal').first().click();
+  await expect(folha.locator('.escolha.habitual')).toHaveAttribute('aria-pressed', 'true');
+  await folha.getByRole('button', { name: /^Seguir com / }).click();
   await folha.locator('.chips-dias .chip').filter({ hasNotText: 'Outro dia' }).first().click();
   await folha.locator('.horarios .horario').first().click();
   await folha.getByRole('button', { name: /^Marcar( mesmo assim)?$/ }).click();
@@ -363,6 +385,7 @@ test('a janela do Marcar cabe na tela em todos os passos, mesmo com a fileira de
   await folha.getByLabel('Nome').fill('laura teste');
   await folha.getByRole('button', { name: 'Salvar e continuar' }).click();
   await folha.locator('.proc-principal').first().click();
+  await folha.getByRole('button', { name: /^Seguir com / }).click();
   await expect(folha.locator('.horarios .horario').first()).toBeVisible();
   const caixa = await folha.boundingBox();
   const largura = page.viewportSize()!.width;
