@@ -13,9 +13,9 @@ import { useAgora, useApp } from '@/cliente/app';
 import { rascunhoVazio } from '@/cliente/rascunho';
 import { pxPorMinuto, useLargura } from '@/cliente/telas';
 import { lerDia, textoAtraso } from '@/lib/dia';
-import { duracaoTexto, hh, minutosTexto, nomeDoDia, paraLocal, rotuloDia, somarDias } from '@/lib/tempo';
+import { duracaoTexto, fraseDia, hh, minutosTexto, nomeDoDia, paraLocal, rotuloDia, somarDias } from '@/lib/tempo';
 import { plural } from '@/lib/texto';
-import type { AtendimentoDTO, DiaDTO } from '@/lib/tipos';
+import type { AtendimentoDTO, DiaDTO, DiaLivreDTO } from '@/lib/tipos';
 import { CalendarioMes } from '@/componentes/CalendarioMes';
 import { Icone } from '@/componentes/Icone';
 import { LinhaDoTempo } from '@/componentes/LinhaDoTempo';
@@ -24,6 +24,9 @@ import { AvisoSemInternet, Carregando, ErroTela } from '@/componentes/Estados';
 import { AgendaDia } from './Agenda';
 
 const PAINEL = ['aberto', 'fechado'] as const;
+
+/** Espaços livres mostrados no painel: os de hoje que ainda não passaram, ou os do próximo dia de trabalho. */
+interface LivresPainel { data: string; titulo: string; livres: [number, number][] }
 
 export function TelaHoje() {
   const { estado } = useApp();
@@ -74,11 +77,21 @@ function DiaDeHoje({ onIr, direcao }: { onIr: (n: number) => void; direcao: '' |
   const acoes = useAcoes();
 
   const leitura = useMemo(() => (dia ? lerDia(dia.atendimentos, local.min) : null), [dia, local.min]);
+  const livresAgora = dia
+    ? dia.livres.map(([s, e]) => [Math.max(s, Math.ceil(local.min / 5) * 5), e] as [number, number]).filter(([s, e]) => e - s >= 5)
+    : [];
+  // acabaram os livres de hoje (fim do dia ou folga): mostra os do próximo dia de trabalho
+  const { dados: proximos } = useDados<{ dias: DiaLivreDTO[] }>(
+    estado && dia && livresAgora.length === 0 ? `/api/horarios?dias=3&a_partir=${somarDias(local.data, 1)}` : null,
+  );
   if (!dia) return erro && !doCache ? <ErroTela erro={erro} onTentar={recarregar} /> : <Carregando />;
 
-  const livresAgora = dia.livres.map(([s, e]) => [Math.max(s, Math.ceil(local.min / 5) * 5), e] as [number, number]).filter(([s, e]) => e - s >= 5);
-  const marcarNoEspaco = ([s, e]: [number, number]) => {
-    setRascunho(rascunhoVazio({ espaco: { data: dia.data, inicio: s, fim: e } }));
+  const proximoDia = proximos?.dias.find(d => d.data > local.data && d.livres.length > 0);
+  const livresPainel: LivresPainel | null = livresAgora.length > 0
+    ? { data: dia.data, titulo: 'Livre hoje', livres: livresAgora }
+    : proximoDia ? { data: proximoDia.data, titulo: `Livre ${fraseDia(proximoDia.data, local.data)}`, livres: proximoDia.livres } : null;
+  const marcarNoEspaco = ([s, e]: [number, number], data: string = dia.data) => {
+    setRascunho(rascunhoVazio({ espaco: { data, inicio: s, fim: e } }));
     abrir({ tipo: 'marcar' });
   };
   const abrirAtendimento = (a: AtendimentoDTO) => {
@@ -121,15 +134,15 @@ function DiaDeHoje({ onIr, direcao }: { onIr: (n: number) => void; direcao: '' |
       )}
       {leitura && (
         <Doca hoje={local.data} pendentes={pendentes ?? null} onPendentes={() => abrir({ tipo: 'pendentes' })}
-          onEsconder={() => trocarPainel('fechado')} leitura={leitura} agoraMin={local.min} livres={livresAgora}
-          onFinalizar={id => abrir({ tipo: 'finalizar', id })} onIniciar={a => void acoes.iniciar(a)} onAbrir={abrirAtendimento} onLivre={marcarNoEspaco} />
+          onEsconder={() => trocarPainel('fechado')} leitura={leitura} agoraMin={local.min} livres={livresPainel}
+          onFinalizar={id => abrir({ tipo: 'finalizar', id })} onIniciar={a => void acoes.iniciar(a)} onAbrir={abrirAtendimento} onLivre={(l, data) => marcarNoEspaco(l, data)} />
       )}
       {gaveta && leitura && (
         <Gaveta onFechar={() => setGaveta(false)}>
           <Painel hoje={local.data} leitura={leitura} pendentes={pendentes ?? null}
             onPendentes={() => { setGaveta(false); abrir({ tipo: 'pendentes' }); }} onAbrirDia={() => setGaveta(false)} />
-          {livresAgora.length > 0 && (
-            <ListaLivres livres={livresAgora} onLivre={l => { setGaveta(false); marcarNoEspaco(l); }} />
+          {livresPainel && (
+            <ListaLivres livres={livresPainel} onLivre={(l, data) => { setGaveta(false); marcarNoEspaco(l, data); }} />
           )}
         </Gaveta>
       )}
@@ -161,11 +174,11 @@ function Doca({ hoje, pendentes, onPendentes, onEsconder, leitura, agoraMin, liv
   onEsconder: () => void;
   leitura: ReturnType<typeof lerDia<AtendimentoDTO>>;
   agoraMin: number;
-  livres: [number, number][];
+  livres: LivresPainel | null;
   onFinalizar: (id: string) => void;
   onIniciar: (a: AtendimentoDTO) => void;
   onAbrir: (a: AtendimentoDTO) => void;
-  onLivre: (espaco: [number, number]) => void;
+  onLivre: (espaco: [number, number], data: string) => void;
 }) {
   const { atual, proxima } = leitura;
   return (
@@ -200,7 +213,7 @@ function Doca({ hoje, pendentes, onPendentes, onEsconder, leitura, agoraMin, liv
         </div>
       )}
       {leitura.atraso && <p className="atraso">{textoAtraso(leitura.atraso)}</p>}
-      {livres.length > 0 && <ListaLivres livres={livres} onLivre={onLivre} />}
+      {livres && <ListaLivres livres={livres} onLivre={onLivre} />}
       <div className="doca-painel">
         <Painel hoje={hoje} leitura={leitura} pendentes={pendentes} onPendentes={onPendentes} />
       </div>
@@ -235,14 +248,14 @@ function AgoraEmAtendimento({ a, agoraMin, onFinalizar, onAbrir }: { a: Atendime
   );
 }
 
-function ListaLivres({ livres, onLivre }: { livres: [number, number][]; onLivre: (espaco: [number, number]) => void }) {
+function ListaLivres({ livres, onLivre }: { livres: LivresPainel; onLivre: (espaco: [number, number], data: string) => void }) {
   return (
     <div className="doca-livres">
-      <h2 className="doca-titulo">Livre hoje</h2>
+      <h2 className="doca-titulo">{livres.titulo}</h2>
       <ul>
-        {livres.map(([s, e]) => (
+        {livres.livres.map(([s, e]) => (
           <li key={s}>
-            <button className="doca-livre" onClick={() => onLivre([s, e])} aria-label={`Marcar das ${hh(s)} às ${hh(e)}`}>
+            <button className="doca-livre" onClick={() => onLivre([s, e], livres.data)} aria-label={`Marcar das ${hh(s)} às ${hh(e)}, ${livres.titulo.replace('Livre ', '')}`}>
               <span>{hh(s)} às {hh(e)}</span>
               <span className="doca-livre-min">{duracaoTexto(e - s)}</span>
               <Icone nome="mais" />

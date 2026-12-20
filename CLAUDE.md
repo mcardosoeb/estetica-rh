@@ -31,7 +31,8 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   card em janela CENTRALIZADA (todas as folhas são janelas no centro) com horário em destaque, valor, telefone (WhatsApp) e
   observações. Painel do dia: "X de Y finalizados", Pendentes (sem valores) e calendário do mês com o número de atendimentos
   por dia (`CalendarioMes.tsx`, `/api/contagem`; tocar abre `/agenda?dia=`). No celular e tablet o painel abre pelos três
-  pontinhos (gaveta). Semana só com o nome da cliente. Horários vagos em dourado claro (`--vago*` em globals.css).
+  pontinhos (gaveta). O painel sempre lista horários livres: os de hoje que ainda não passaram ou, se acabaram (fim do dia, folga),
+  os do próximo dia de trabalho (`/api/horarios?a_partir=`). Ajustes com ícone de engrenagem. Semana só com o nome da cliente. Horários vagos em dourado claro (`--vago*` em globals.css).
 - Telefone da cliente abre a conversa no WhatsApp (`linkWhatsApp` em `src/lib/texto.ts`, link wa.me com 55; sem número válido, liga).
 - Duração sugerida (`src/lib/duracao.ts`): tempo salvo > mediana dos últimos 5 reais (3+) > tempo médio. Mais rápida: lembra sozinho (visível no Finalizar). Mais lenta: pergunta.
 - Google Agenda (`src/servidor/google/`): OAuth próprio com PKCE (`oauth.ts`; login pede só `openid email`, conectar pede

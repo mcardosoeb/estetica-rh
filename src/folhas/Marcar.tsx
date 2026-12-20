@@ -15,7 +15,7 @@ import { copiarTexto } from '@/cliente/telas';
 import { reais } from '@/lib/dinheiro';
 import { duracoesRapidas } from '@/lib/duracao';
 import { conflitos as acharConflitos, minutoMinimoHoje, sugerirTres, textoCopiar, textoCopiarDias, todosInicios, type Intervalo } from '@/lib/horarios';
-import { hh, minutosTexto, paraLocal, somarDias } from '@/lib/tempo';
+import { fraseDia, hh, minutosTexto, paraLocal, somarDias } from '@/lib/tempo';
 import { capitalizarNome, maiuscula, primeiroNome, rotuloProcedimentos } from '@/lib/texto';
 import type { ClienteResumoDTO, DiaLivreDTO, ProcedimentoDTO, SugestaoDTO } from '@/lib/tipos';
 import { Folha } from '@/componentes/Folha';
@@ -68,8 +68,9 @@ interface PassoProps {
 }
 
 function Contexto({ r }: { r: Rascunho }) {
+  const hoje = paraLocal(useAgora()).data;
   if (r.googleId && r.espaco) return <p className="folha-contexto">{r.googleTitulo}, {hh(r.espaco.inicio)} às {hh(r.espaco.fim)}</p>;
-  if (r.espaco) return <p className="folha-contexto">Livre das {hh(r.espaco.inicio)} às {hh(r.espaco.fim)}</p>;
+  if (r.espaco) return <p className="folha-contexto">Livre {r.espaco.data === hoje ? '' : `${fraseDia(r.espaco.data, hoje)}, `}das {hh(r.espaco.inicio)} às {hh(r.espaco.fim)}</p>;
   return null;
 }
 

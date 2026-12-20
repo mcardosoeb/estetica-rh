@@ -275,3 +275,25 @@ test('o card do agendamento abre no centro com horário, valor e WhatsApp, e o c
   await expect(page).toHaveURL(/\/agenda$/);
   await expect(page.getByRole('group', { name: 'Ver por' }).getByRole('button', { name: 'Dia' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('o painel mostra os horários livres; quando os de hoje acabam, mostra os do próximo dia', async ({ page }) => {
+  await abrirHoje(page);
+  const tresPontos = page.getByRole('button', { name: /^Abrir o painel/ });
+  if (await tresPontos.isVisible()) await tresPontos.click();
+  const lista = page.locator('.doca-livres:visible');
+  await expect(lista.locator('.doca-titulo')).toHaveText('Livre hoje');
+  await lista.locator('.doca-livre').first().click();
+  await expect(page.getByRole('dialog').locator('.folha-contexto')).toBeVisible();
+
+  // fim do dia (ou folga): sem livres hoje, o painel mostra o próximo dia de trabalho
+  await page.route('**/api/dia?*', async rota => {
+    const r = await rota.fetch();
+    const dia = await r.json();
+    await rota.fulfill({ response: r, json: { ...dia, livres: [] } });
+  });
+  await abrirHoje(page);
+  if (await tresPontos.isVisible()) await tresPontos.click();
+  await expect(lista.locator('.doca-titulo')).toHaveText(/^Livre (amanhã|segunda|terça|quarta|quinta|sexta|sábado)/);
+  await lista.locator('.doca-livre').first().click();
+  await expect(page.getByRole('dialog').locator('.folha-contexto')).toBeVisible();
+});
