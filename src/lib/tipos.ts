@@ -47,6 +47,8 @@ export interface AtendimentoDTO {
   googleErro: string | null;
   convertido: boolean;
   observacao: string | null;
+  /** 'link': a própria cliente marcou pela página de agendamento. */
+  origem: 'app' | 'link';
 }
 
 export interface CompromissoDTO {

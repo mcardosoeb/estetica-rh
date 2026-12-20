@@ -1,10 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { APP } from '@/lib/config';
-import { Aplicativo } from '@/cliente/app';
-import { Casca } from '@/componentes/Casca';
 import './globals.css';
-import './app.css';
 
 const inter = localFont({
   src: './fonts/Inter-variavel.woff2',
@@ -36,9 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={inter.variable}>
       <body>
-        <Aplicativo>
-          <Casca>{children}</Casca>
-        </Aplicativo>
+        {children}
       </body>
     </html>
   );

@@ -115,6 +115,7 @@ function DiaDeHoje({ onIr, direcao }: { onIr: (n: number) => void; direcao: '' |
           )}
         </div>
         {dia.especial && <p className="especial">{dia.especial}{dia.expediente ? `, ${hh(dia.expediente.abre)} às ${hh(dia.expediente.fecha)}` : ''}</p>}
+        <NovosPeloLink />
         <AvisosGoogle />
         {doCache && <AvisoSemInternet quando={quando} />}
       </div>
@@ -151,6 +152,32 @@ function DiaDeHoje({ onIr, direcao }: { onIr: (n: number) => void; direcao: '' |
 }
 
 /** O que mudou sozinho por causa do Google Agenda (horário mudado ou apagado lá). */
+/** Horários que as clientes marcaram sozinhas pelo link e ela ainda não viu. */
+function NovosPeloLink() {
+  const { estado, mudar, recarregarEstado, abrir } = useApp();
+  const novos = estado?.novosLink ?? [];
+  if (!novos.length) return null;
+  const vi = async () => {
+    const r = await mudar(() => pedir('/api/link/vistos', { metodo: 'POST', corpo: {} }));
+    if (r) await recarregarEstado();
+  };
+  return (
+    <div className="avisos-link" role="status">
+      <p className="avisos-link-titulo">{novos.length === 1 ? 'Marcado pela cliente no link' : `${novos.length} marcados pelas clientes no link`}</p>
+      <ul>
+        {novos.map(n => (
+          <li key={n.id}>
+            <button className="avisos-link-item" onClick={() => { abrir({ tipo: 'detalhe', id: n.id }); setTimeout(() => void recarregarEstado(), 1200); }}>
+              <b>{n.cliente}</b> <span>{n.rotulo}, {hh(n.inicio)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button className="link-btn pequeno" onClick={() => void vi()}>Ok, vi</button>
+    </div>
+  );
+}
+
 function AvisosGoogle() {
   const { estado, mudar, recarregarEstado } = useApp();
   const avisos = estado?.avisos ?? [];

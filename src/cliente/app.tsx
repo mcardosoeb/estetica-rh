@@ -8,7 +8,12 @@ import type { CompromissoDTO, EstadoDTO } from '@/lib/tipos';
 import { atualizarDados, ErroApi, useDados } from './api';
 import { useRascunho, type Rascunho } from './rascunho';
 
-export type EstadoApp = EstadoDTO & { tipoDemo: 'comum' | 'led' | null; demoAberta: boolean };
+export type EstadoApp = EstadoDTO & {
+  tipoDemo: 'comum' | 'led' | null;
+  demoAberta: boolean;
+  /** Horários marcados pelas clientes no link que ela ainda não viu. */
+  novosLink?: { id: string; cliente: string; data: string; inicio: number; rotulo: string }[];
+};
 
 export interface AcaoAviso {
   rotulo: string;

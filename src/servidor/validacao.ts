@@ -89,3 +89,25 @@ export const esquemaDiaEspecial = z.object({
 
 export const esquemaMundo = z.object({ mundo: z.enum(['demo', 'real']) });
 export const esquemaReiniciar = z.object({ tipo: z.enum(['comum', 'led']) });
+
+/** Agendamento pela própria cliente, na página pública. */
+export const esquemaAgendarPublico = z.object({
+  procedimentos: z.array(zId).min(1).max(4),
+  data: zData,
+  inicio: zMinuto,
+  nome: zNome,
+  telefone: z.string().trim().min(8).max(30),
+  observacao: z.string().trim().max(200).optional(),
+  /** campo escondido: gente não preenche, robô sim */
+  site: z.string().max(200).optional(),
+});
+
+export const esquemaLinkAjustes = z.object({
+  ativo: z.boolean().optional(),
+  antecedencia: z.number().int().min(0).max(2880).optional(),
+  dias: z.number().int().min(1).max(90).optional(),
+  whatsapp: z.string().trim().max(30).nullable().optional(),
+  endereco: z.string().trim().max(160).nullable().optional(),
+  /** procedimentos que não aparecem no link */
+  ocultos: z.array(zId).max(200).optional(),
+});

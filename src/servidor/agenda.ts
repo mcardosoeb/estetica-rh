@@ -85,7 +85,7 @@ interface AtLinha {
   id: string; cliente_id: string; chave: string; inicio: string; fim: string; status: StatusAtendimento;
   real_inicio: string | null; real_fim: string | null; medicao_valida: number | null; preco: number; valor: number | null;
   pagamento: Pagamento | null; pago_em: string | null; duracao_sugerida: number | null; google_id: string | null;
-  google_sync: SyncGoogle; google_erro: string | null; convertido: number; observacao: string | null;
+  google_sync: SyncGoogle; google_erro: string | null; convertido: number; observacao: string | null; origem?: 'app' | 'link' | null;
   cliente_nome: string; cliente_telefone?: string | null; procs: string | null;
 }
 
@@ -123,6 +123,7 @@ function paraDTO(l: AtLinha, data?: DataLocal): AtendimentoDTO {
     googleErro: l.google_erro,
     convertido: !!l.convertido,
     observacao: l.observacao,
+    origem: l.origem === 'link' ? 'link' : 'app',
   };
 }
 

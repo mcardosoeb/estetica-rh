@@ -1,5 +1,5 @@
 'use client';
-/** Ajustes: procedimentos, horário de atendimento, intervalo, dias especiais, Google Agenda, dados e demonstração. */
+/** Ajustes: procedimentos, horário de atendimento, intervalo, dias especiais, link de agendamento, Google Agenda, dados e demonstração. */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -12,6 +12,7 @@ import { Icone } from '@/componentes/Icone';
 import { deHora, paraHora } from '@/folhas/comum';
 import { SecaoGoogle } from './AjustesGoogle';
 import { SecaoDados } from './AjustesDados';
+import { SecaoLink } from './AjustesLink';
 
 type Semana = Record<string, ExpedienteDia | null>;
 const DIAS = [1, 2, 3, 4, 5, 6, 0];
@@ -33,6 +34,7 @@ export function TelaAjustes() {
       <SecaoExpediente />
       <SecaoIntervalo />
       <SecaoDiasEspeciais />
+      {estado && <SecaoLink />}
       {estado && <SecaoGoogle />}
       {estado && <SecaoDados />}
       {estado && <SecaoMundo />}

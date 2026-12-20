@@ -346,3 +346,28 @@ test('a janela do Marcar cabe na tela em todos os passos, mesmo com a fileira de
   expect(caixa!.x).toBeGreaterThanOrEqual(0);
   expect(caixa!.x + caixa!.width).toBeLessThanOrEqual(largura);
 });
+
+test('a cliente marca sozinha pelo link e a Rafaela vê em Hoje', async ({ page, browser }) => {
+  // página pública, sem nada do app (outro contexto: a cliente não tem login nem cache)
+  const cliente = await browser.newPage({ viewport: page.viewportSize()! });
+  await cliente.goto('/agendar/demo');
+  await expect(cliente.getByRole('heading', { name: 'Agende seu horário' })).toBeVisible();
+  await expect(cliente.locator('nav.abas')).toHaveCount(0);
+  await cliente.locator('.pub-proc').filter({ hasText: 'LED axila' }).click();
+  await cliente.getByRole('button', { name: 'Escolher horário' }).click();
+  await cliente.locator('.pub-hora').first().click();
+  await cliente.getByRole('button', { name: 'Continuar' }).click();
+  await cliente.getByLabel('Nome').fill('laura link teste');
+  await cliente.getByLabel('WhatsApp com DDD').fill('(44) 99777-1234');
+  await cliente.getByRole('button', { name: 'Confirmar agendamento' }).click();
+  await expect(cliente.getByRole('heading', { name: /Horário marcado, Laura!/ })).toBeVisible();
+  const largura = cliente.viewportSize()!.width;
+  expect(await cliente.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largura);
+  await cliente.close();
+
+  await abrirHoje(page);
+  const novos = page.locator('.avisos-link');
+  await expect(novos).toContainText('Laura Link Teste');
+  await novos.getByRole('button', { name: /Laura Link Teste/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('Marcado pela cliente no link');
+});

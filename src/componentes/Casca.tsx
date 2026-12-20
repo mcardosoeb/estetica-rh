@@ -68,6 +68,7 @@ export function Casca({ children }: { children: React.ReactNode }) {
         <p className="abas-secao" aria-hidden="true">Cadastros</p>
         <Aba href="/ajustes/procedimentos" rotulo="Procedimentos" icone="lista" atual={caminho.startsWith('/ajustes/procedimentos')} classe="aba-extra" />
         <p className="abas-secao" aria-hidden="true">Ajustes</p>
+        <Aba href="/ajustes#link" rotulo="Link de agendamento" icone="link" atual={false} classe="aba-extra" />
         <Aba href="/ajustes#google" rotulo="Google Agenda" icone="nuvem" atual={false} classe="aba-extra" />
         <Aba href="/ajustes#dados" rotulo="Planilhas e cópia" icone="baixar" atual={false} classe="aba-extra" />
         <Aba href="/ajustes" rotulo="Todos os ajustes" icone="ajustes" atual={area === 'ajustes' && !caminho.startsWith('/ajustes/procedimentos')} classe="aba-extra" />

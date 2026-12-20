@@ -15,13 +15,14 @@ import { estadoGoogle } from './google/conexao';
 import { sincronizaComGoogle } from './google/fila';
 import { sincronizando, sincronizarSePreciso } from './google/sincronizar';
 import { tokenAleatorio } from './ids';
+import { marcarVistos, novosPeloLink, type NovoPeloLinkDTO } from './publico';
 import { tipoDemo } from './relogio';
 import type { AcaoAtendimento, esquemaNovoAtendimento } from './validacao';
 import type { z } from 'zod';
 
 /* ------------------------------------------------------------------ estado geral */
 
-export function estado(ctx: Contexto): EstadoDTO & { tipoDemo: 'comum' | 'led' | null; demoAberta: boolean } {
+export function estado(ctx: Contexto): EstadoDTO & { tipoDemo: 'comum' | 'led' | null; demoAberta: boolean; novosLink: NovoPeloLinkDTO[] } {
   // abrir ou voltar para o app (e a cada minuto com ele aberto) também sincroniza com o Google
   sincronizarSePreciso(ctx.mundo);
   const avisos = ctx.db.prepare('SELECT id, texto FROM avisos WHERE lido = 0 ORDER BY id DESC LIMIT 5').all() as { id: number; texto: string }[];
@@ -35,6 +36,7 @@ export function estado(ctx: Contexto): EstadoDTO & { tipoDemo: 'comum' | 'led' |
     avisos,
     tipoDemo: ctx.mundo === 'demo' ? tipoDemo(ctx.db) : null,
     demoAberta: ambiente.demoAberta,
+    novosLink: novosPeloLink(ctx.db, ctx.agora),
   };
 }
 
@@ -144,6 +146,8 @@ export function agir(ctx: Contexto, id: string, a: AcaoAtendimento): RespostaAte
 export function detalhe(ctx: Contexto, id: string, o: { realInicio?: number | null; realFim?: number | null } = {}) {
   const atendimento = obterAtendimento(ctx.db, id);
   if (!atendimento) throw new ErroAgenda('nao_encontrado', 'Esse atendimento não existe mais.', 404);
+  // abriu o card de um horário marcado pelo link: já viu
+  if (atendimento.origem === 'link') marcarVistos(ctx.db, [id]);
   const podeFinalizar = ['marcado', 'em_atendimento', 'faltou'].includes(atendimento.status);
   return { atendimento, previa: podeFinalizar ? previaFim(ctx.db, id, ctx.agora, o.realInicio, o.realFim) : null };
 }

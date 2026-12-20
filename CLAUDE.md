@@ -59,6 +59,13 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - Dados (`src/servidor/dados.ts`, Ajustes): planilhas CSV
   para Excel (BOM, `;`, proteção contra fórmula), cópia de segurança (`db.backup`) e restaurar só nos dados reais
   (confere integridade, versão e mundo; guarda uma cópia do banco anterior ao lado; zera o syncToken do Google).
+- Agendamento pela cliente (pedido do dono, 20/12, inspirado no link do Agendin): página pública `/agendar` (dados reais) e
+  `/agendar/demo` (demonstração, só com DEMO_ABERTA), em `src/telas/AgendarPublico.tsx`, fora do layout do app (`src/app/(app)` tem o
+  layout com login). API sem login em `/api/publico/[mundo]/` (pagina, horarios, agendar), regras em `src/servidor/publico.ts`:
+  só procedimentos e horários livres (de 15 em 15, com antecedência mínima e até N dias), nunca dados de clientes. Entra direto
+  na agenda (e no Google), `origem='link'` e `visto=0` (aparece em Hoje até ela ver). Cliente achada pelo WhatsApp (dígitos sem 55/0);
+  proteções: campo escondido, limite por endereço e no máximo 3 futuros por telefone. Ajustes > Agendamento pela cliente
+  (`AjustesLink.tsx`, `/api/link`): ligar (real começa fechado, demo aberto), antecedência, prazo, procedimentos ocultos, WhatsApp e endereço.
 - Nome do app = nome da estética, "Rafaela Holsbach Estética" (decisão do dono, 19/12), em `src/lib/config.ts`: `APP.nome`,
   `APP.nomeCurto` (rótulo do ícone) e `APP.arquivo` (nomes de arquivos baixados). "encaixe" ficou só como prefixo interno
   (chaves no aparelho, cache do service worker, propriedades privadas no Google): não trocar.
@@ -71,5 +78,5 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - Toda entrada da API passa por zod (`src/servidor/validacao.ts`); mudanças exigem mesma origem.
 - O repositório é público: nada de e-mails, credenciais ou dados reais em commits.
 - Nada pago e nenhuma publicação no Railway sem autorização do dono.
-- Fora do escopo: despesas, mensagens automáticas no WhatsApp (só o link para abrir a conversa), lembretes, agendamento pela cliente, anamnese, fotos, estoque, pacotes, notas fiscais, equipe, IA, voz.
+- Fora do escopo: despesas, mensagens automáticas no WhatsApp (só o link para abrir a conversa), lembretes, anamnese, fotos, estoque, pacotes, notas fiscais, equipe, IA, voz.
 - Texto de interface curto e direto ("Marcar", "Finalizar", "Faltou"); nada de "em breve".

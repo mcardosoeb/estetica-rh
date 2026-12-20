@@ -130,6 +130,7 @@ export function FolhaDetalhe({ id }: { id: string }) {
       <div className="card-horario">
         <p className="card-hora">{hh(a.inicio)} <span className="card-hora-ate">às {hh(a.fim)}</span></p>
         <p className="card-dia">{maiuscula(fraseDia(a.data, hoje))}, {minutosTexto(a.fim - a.inicio)}</p>
+        {a.origem === 'link' && <p className="card-origem">Marcado pela cliente no link</p>}
       </div>
       <dl className="card-info">
         <div><dt>Procedimento</dt><dd>{a.rotulo}</dd></div>

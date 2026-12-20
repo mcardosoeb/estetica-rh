@@ -142,6 +142,11 @@ const MIGRACOES_MUNDO: string[] = [
   ALTER TABLE atendimentos ADD COLUMN google_fim TEXT;
   ALTER TABLE atendimentos ADD COLUMN google_agenda TEXT;
   `,
+  // Agendamento pela cliente (link público): de onde veio o atendimento e se ela já viu.
+  `
+  ALTER TABLE atendimentos ADD COLUMN origem TEXT NOT NULL DEFAULT 'app' CHECK (origem IN ('app', 'link'));
+  ALTER TABLE atendimentos ADD COLUMN visto INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 /** Versão do banco de um mundo (quantas migrações existem). Uma cópia mais nova que isso não pode ser restaurada. */
