@@ -2,8 +2,8 @@
  * O que cada rota da API faz, sem HTTP no meio (assim dá para testar direto).
  */
 import { APP } from '@/lib/config';
-import { inicioSemana, isoDe, paraLocal, somarDias, type DataLocal } from '@/lib/tempo';
-import type { AtendimentoDTO, DiaLivreDTO, DiaDTO, EstadoDTO, MesDTO, SemanaDTO } from '@/lib/tipos';
+import { deLocal, inicioSemana, isoDe, msDe, paraLocal, somarDias, type DataLocal } from '@/lib/tempo';
+import type { AtendimentoDTO, ContagemMesDTO, DiaDTO, DiaLivreDTO, EstadoDTO, MesDTO, SemanaDTO } from '@/lib/tipos';
 import {
   cancelar, corrigirHorarios, criarAtendimento, desfazerMarcacao, editarObservacao, ErroAgenda, faltou, finalizar, iniciar,
   previaFim, receber, remarcar, restaurar, type Conflito, type Foto,
@@ -57,6 +57,21 @@ export function mes(ctx: Contexto, ref?: DataLocal | null): MesDTO {
   const dias: DiaDTO[] = [];
   for (let d = inicio; d <= fim; d = somarDias(d, 1)) dias.push(montarDia(ctx.db, d, ctx.agora));
   return { mes: primeiro, inicio, hoje, agora: ctx.agora, dias };
+}
+
+/** Quantos atendimentos há em cada dia do mês (para o calendário pequeno do painel). Cancelados não contam. */
+export function contagemMes(ctx: Contexto, ref?: DataLocal | null): ContagemMesDTO {
+  const hoje = paraLocal(ctx.agora).data;
+  const mes = `${(ref ?? hoje).slice(0, 7)}-01`;
+  const proximo = `${somarDias(mes, 32).slice(0, 7)}-01`;
+  const linhas = ctx.db.prepare(`SELECT inicio FROM atendimentos WHERE status != 'cancelado' AND inicio >= ? AND inicio < ?`)
+    .all(isoDe(deLocal(mes, 0)), isoDe(deLocal(proximo, 0))) as { inicio: string }[];
+  const por: Record<string, number> = {};
+  for (const l of linhas) {
+    const d = paraLocal(msDe(l.inicio)).data;
+    por[d] = (por[d] ?? 0) + 1;
+  }
+  return { mes, hoje, dias: por };
 }
 
 export function horarios(ctx: Contexto, o: { dias?: number; ignorar?: string | null; aPartir?: DataLocal | null; data?: DataLocal | null }): { dias: DiaLivreDTO[] } {

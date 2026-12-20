@@ -4,7 +4,6 @@
  * Espaços livres futuros viram botões de marcar; trechos vazios que já passaram encolhem.
  */
 import { useEffect, useMemo, useRef } from 'react';
-import { reais } from '@/lib/dinheiro';
 import type { LeituraDia } from '@/lib/dia';
 import type { Intervalo } from '@/lib/horarios';
 import { montarLinha, type ItemLinha } from '@/lib/linhaDoTempo';
@@ -105,8 +104,8 @@ export function LinhaDoTempo({ dia, agoraMin, px, leitura, rotulo, onAtendimento
                   const ehProxima = a.id === proximaId && a.status === 'marcado';
                   const esquecido = esquecidos.has(a.id);
                   let lado: React.ReactNode = null;
-                  if (a.status === 'finalizado') lado = <span className="ev-lado">{a.pago ? reais(a.valor ?? a.preco) : 'a receber'}</span>;
-                  else if (a.status === 'faltou') lado = <span className="ev-lado">faltou</span>;
+                  // sem valores no card (pedido do dono): o valor fica no card do agendamento
+                  if (a.status === 'faltou') lado = <span className="ev-lado">faltou</span>;
                   else if (esquecido) lado = <span className="ev-selo">sem finalizar</span>;
                   else if (atraso) lado = <span className="ev-selo">+{atraso} min</span>;
                   else if (ehProxima) lado = <span className="ev-prox">próxima</span>;

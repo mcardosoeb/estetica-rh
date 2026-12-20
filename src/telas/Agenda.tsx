@@ -3,18 +3,15 @@
  * Agenda: dia (linha do tempo), semana (grade como no Google Agenda) e mês.
  * Passar o dedo para o lado (ou as setas do teclado) vai para o próximo dia, semana ou mês.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDados } from '@/cliente/api';
 import { useDeslizar } from '@/cliente/gestos';
 import { usePreferencia } from '@/cliente/preferencias';
 import { useAgora, useApp } from '@/cliente/app';
 import { rascunhoVazio } from '@/cliente/rascunho';
 import { pxPorMinuto, useLargura } from '@/cliente/telas';
-import { reais } from '@/lib/dinheiro';
 import { lerDia } from '@/lib/dia';
-import { totalLivre } from '@/lib/horarios';
-import { diaCurto, diaEMes, duracaoTexto, hh, inicioSemana, nomeDoDia, nomeDoMes, paraLocal, partesData, somarDias } from '@/lib/tempo';
-import { plural } from '@/lib/texto';
+import { dataValida, diaCurto, diaEMes, hh, inicioSemana, nomeDoDia, nomeDoMes, paraLocal, partesData, somarDias, somarMeses } from '@/lib/tempo';
 import type { AtendimentoDTO, DiaDTO, MesDTO, SemanaDTO } from '@/lib/tipos';
 import { AvisoSemInternet, Carregando, ErroTela } from '@/componentes/Estados';
 import { GradeMes } from '@/componentes/GradeMes';
@@ -26,15 +23,6 @@ type Modo = 'dia' | 'semana' | 'mes';
 const MODOS: readonly Modo[] = ['dia', 'semana', 'mes'];
 const NOMES: Record<Modo, string> = { dia: 'Dia', semana: 'Semana', mes: 'Mês' };
 
-/** Mesmo dia no mês ao lado (31 de janeiro + 1 mês = 28 de fevereiro). */
-export function somarMeses(data: string, n: number): string {
-  const [a, m, d] = partesData(data);
-  const total = a * 12 + (m - 1) + n;
-  const ano = Math.floor(total / 12), mes = (total % 12) + 1;
-  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
-  return `${ano}-${String(mes).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`;
-}
-
 export function TelaAgenda() {
   const { estado } = useApp();
   const agora = useAgora();
@@ -42,6 +30,17 @@ export function TelaAgenda() {
   const [modo, trocarModo] = usePreferencia<Modo>('agenda-modo', 'semana', MODOS);
   const [data, setData] = useState<string | null>(null);
   const [direcao, setDirecao] = useState<'' | 'esq' | 'dir'>('');
+  // vindo do calendário do painel (/agenda?dia=AAAA-MM-DD): abre aquele dia
+  useEffect(() => {
+    const dia = new URLSearchParams(window.location.search).get('dia');
+    if (dia && dataValida(dia)) {
+      // o endereço só existe no navegador: lido uma vez, ao abrir
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setData(dia);
+      trocarModo('dia');
+      window.history.replaceState(null, '', '/agenda');
+    }
+  }, [trocarModo]);
   const atual = data ?? hoje;
   const seg = inicioSemana(atual);
   const dom = somarDias(seg, 6);
@@ -112,7 +111,6 @@ export function AgendaDia({ data, hoje, agoraMs }: { data: string; hoje: string;
       <div className="agenda-resumo">
         {dia.especial && <p className="especial">{dia.especial}{dia.expediente ? `, ${hh(dia.expediente.abre)} às ${hh(dia.expediente.fecha)}` : ''}</p>}
         {dia.diaInteiro.length > 0 && <p className="dia-inteiro">Dia todo no Google: {dia.diaInteiro.map(d => d.titulo).join(', ')}</p>}
-        <p className="resumo">{resumoDia(dia, leitura.total)}</p>
         {doCache && <AvisoSemInternet quando={quando} />}
       </div>
       {!dia.expediente && dia.atendimentos.length === 0 && dia.compromissos.length === 0 ? (
@@ -130,17 +128,6 @@ export function AgendaDia({ data, hoje, agoraMs }: { data: string; hoje: string;
   );
 }
 
-function resumoDia(dia: DiaDTO, total: number): string {
-  if (!dia.expediente && total === 0) return 'Folga';
-  const partes = [total ? `${total} ${plural(total, 'atendimento', 'atendimentos')}` : 'Nenhum atendimento'];
-  const livre = totalLivre(dia.livres);
-  if (!dia.passado && livre > 0) partes.push(`${duracaoTexto(livre)} livre`);
-  if (dia.passado) {
-    const recebido = dia.atendimentos.filter(a => a.status === 'finalizado' && a.pago).reduce((t, a) => t + (a.valor ?? a.preco), 0);
-    if (recebido) partes.push(`${reais(recebido)} recebido`);
-  }
-  return partes.join(', ');
-}
 
 function AgendaSemana({ inicio, hoje, agoraMs, onDia }: { inicio: string; hoje: string; agoraMs: number; onDia: (d: string) => void }) {
   const { abrir } = useApp();

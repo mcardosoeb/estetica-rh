@@ -121,6 +121,7 @@ function Variacao({ v }: { v: ReturnType<typeof textoVariacao> }) {
 }
 
 function Conteudo({ r }: { r: ResultadosDTO }) {
+  const { abrir } = useApp();
   const p = r.periodo;
   const d = r.dinheiro;
   const ant = p.anterior.rotulo;
@@ -147,6 +148,7 @@ function Conteudo({ r }: { r: ResultadosDTO }) {
           <dt>A receber</dt>
           <dd className="kpi-valor">{reais(d.aReceber)}</dd>
           <dd className="kpi-sub">{d.aReceberQtd ? `${d.aReceberQtd} ${plural(d.aReceberQtd, 'atendimento', 'atendimentos')} deste período` : 'Tudo recebido'}</dd>
+          <dd><button className="link-btn pequeno" onClick={() => abrir({ tipo: 'pendentes' })}>Receber pendentes</button></dd>
         </div>
         <div className="kpi">
           <dt>Ganho por hora</dt>
@@ -171,7 +173,7 @@ function Conteudo({ r }: { r: ResultadosDTO }) {
           {r.semFinalizar > 0 && (
             <p className="res-nota">
               {r.semFinalizar === 1 ? '1 atendimento que já passou ainda não foi finalizado' : `${r.semFinalizar} atendimentos que já passaram ainda não foram finalizados`} e
-              {r.semFinalizar === 1 ? ' fica' : ' ficam'} fora das contas de dinheiro. Finalize em Hoje, no aviso de pendentes.
+              {r.semFinalizar === 1 ? ' fica' : ' ficam'} fora das contas de dinheiro. <button className="link-btn" onClick={() => abrir({ tipo: 'pendentes' })}>Ver pendentes</button>
             </p>
           )}
         </div>

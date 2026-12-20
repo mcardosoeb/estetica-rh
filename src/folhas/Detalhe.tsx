@@ -30,7 +30,6 @@ export function FolhaDetalhe({ id }: { id: string }) {
   const local = paraLocal(agora);
   const hoje = local.data;
   const dif = diasEntre(hoje, a.data);
-  const quando = `${maiuscula(fraseDia(a.data, hoje))}, ${hh(a.inicio)} às ${hh(a.fim)}`;
   const jaPassou = dif < 0 || (dif === 0 && a.fim <= local.min);
   const podeIniciar = a.status === 'marcado' && dif === 0 && !jaPassou;
   const remarcar = () => {
@@ -124,11 +123,16 @@ export function FolhaDetalhe({ id }: { id: string }) {
 
   return (
     <Folha titulo={a.cliente} onFechar={fechar} classe="folha-detalhe">
-      <p className="folha-lead">{quando}</p>
-      <p className="folha-sub">{a.rotulo}, {reais(a.status === 'finalizado' ? (a.valor ?? a.preco) : a.preco)}</p>
-      {a.convertido && <p className="folha-nota">Veio de um compromisso do seu Google Agenda.</p>}
-      {corpo}
-      {google && <p className={`folha-google${a.google === 'erro' ? ' erro' : ''}`}>{google}</p>}
+      {/* o horário em destaque; depois o que ela precisa saber da cliente */}
+      <div className="card-horario">
+        <p className="card-hora">{hh(a.inicio)} <span className="card-hora-ate">às {hh(a.fim)}</span></p>
+        <p className="card-dia">{maiuscula(fraseDia(a.data, hoje))}, {minutosTexto(a.fim - a.inicio)}</p>
+      </div>
+      <dl className="card-info">
+        <div><dt>Procedimento</dt><dd>{a.rotulo}</dd></div>
+        <div><dt>{a.status === 'finalizado' ? 'Valor cobrado' : 'Valor'}</dt><dd>{reais(a.status === 'finalizado' ? (a.valor ?? a.preco) : a.preco)}</dd></div>
+        <div><dt>Telefone</dt><dd>{a.telefone ? <TelefoneCliente telefone={a.telefone} nome={primeiroNome(a.cliente)} /> : <span className="card-sem">Sem telefone</span>}</dd></div>
+      </dl>
       <div className="folha-obs">
         {obs === null ? (
           <>
@@ -148,8 +152,10 @@ export function FolhaDetalhe({ id }: { id: string }) {
           </>
         )}
       </div>
+      {a.convertido && <p className="folha-nota">Veio de um compromisso do seu Google Agenda.</p>}
+      {corpo}
+      {google && <p className={`folha-google${a.google === 'erro' ? ' erro' : ''}`}>{google}</p>}
       <div className="detalhe-cliente">
-        <TelefoneCliente telefone={a.telefone} nome={primeiroNome(a.cliente)} />
         <Link className="link-btn" href={`/clientes/${a.clienteId}`} onClick={fechar}>Ver {primeiroNome(a.cliente)}</Link>
       </div>
     </Folha>

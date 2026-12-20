@@ -93,7 +93,10 @@ test('marcar num espaço livre da linha do tempo', async ({ page }) => {
 
 test('pendentes: receber um pagamento antigo e finalizar o que ficou para trás', async ({ page }) => {
   await abrirHoje(page);
-  await page.locator('.pendentes-btn').click();
+  // pendentes ficam no painel do dia (no celular e no tablet, atrás dos três pontinhos)
+  const tresPontos = page.getByRole('button', { name: /^Abrir o painel/ });
+  if (await tresPontos.isVisible()) await tresPontos.click();
+  await page.getByRole('button', { name: /^Pendentes/ }).click();
   const folha = page.getByRole('dialog');
   const aReceber = folha.locator('.pendente').filter({ has: page.locator('.pendente-valor') }).first();
   const nome = (await aReceber.locator('.pendente-nome').textContent())!.split(' ')[0];
@@ -127,7 +130,7 @@ test('as telas abrem sem erros, sem rolagem para o lado e com alvos de toque do 
     const pequenos = await page.evaluate(([min]) => {
       const alvos = document.querySelectorAll<HTMLElement>('.aba, .marcar, .btn-primario, .btn-secundario, .chip, .icon-btn, .escolha, .pagamento, .doca-livre');
       // links de texto e horários da linha do tempo: mais baixos, mas ainda fáceis de acertar
-      const livres = document.querySelectorAll<HTMLElement>('.tl .livre, .tl button.ev, .pendentes-btn');
+      const livres = document.querySelectorAll<HTMLElement>('.tl .livre, .tl button.ev');
       const medir = (el: HTMLElement, m: number) => ({ texto: el.textContent?.trim().slice(0, 30), altura: el.getBoundingClientRect().height, m });
       return [
         ...[...alvos].filter(el => el.offsetParent !== null).map(el => medir(el, min)),
@@ -248,4 +251,27 @@ test('na tela larga, o menu e o painel do lado se escondem na seta e voltam nos 
   await expect(page.locator('nav.abas')).toBeVisible();
   await page.getByRole('button', { name: 'Mostrar o painel do lado' }).click();
   await expect(page.locator('.doca')).toBeVisible();
+});
+
+test('o card do agendamento abre no centro com horário, valor e WhatsApp, e o calendário do painel abre o dia', async ({ page }) => {
+  await abrirHoje(page);
+  // sem valores nos cards da linha do tempo
+  await expect(page.locator('.tl .ev-lado').filter({ hasText: 'R$' })).toHaveCount(0);
+  await page.locator('.tl .ev.atend.st-marcado').first().click();
+  const card = page.getByRole('dialog');
+  await expect(card.locator('.card-hora')).toBeVisible();
+  await expect(card.locator('.card-info')).toContainText('R$');
+  // centralizado na tela
+  const caixa = (await card.boundingBox())!;
+  const tela = page.viewportSize()!;
+  expect(Math.abs(caixa.x + caixa.width / 2 - tela.width / 2)).toBeLessThan(4);
+  await card.getByRole('button', { name: 'Fechar' }).click();
+
+  const tresPontos = page.getByRole('button', { name: /^Abrir o painel/ });
+  if (await tresPontos.isVisible()) await tresPontos.click();
+  const cal = page.locator('.cal:visible');
+  await expect(cal.locator('.cal-n').first()).toBeVisible();
+  await cal.locator('.cal-dia:not(.hoje)').filter({ has: page.locator('.cal-n') }).last().click();
+  await expect(page).toHaveURL(/\/agenda$/);
+  await expect(page.getByRole('group', { name: 'Ver por' }).getByRole('button', { name: 'Dia' })).toHaveAttribute('aria-pressed', 'true');
 });

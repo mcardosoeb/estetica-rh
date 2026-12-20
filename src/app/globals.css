@@ -11,7 +11,9 @@
   --block: #EEF2EF; --block-ink: #0A2C35; --block-ink-2: #46666E;
   --done: #11414C; --done-ink: #C2D6D9; --done-ink-2: #97B7BD;
   --led: #FFB547; --led-ink: #2A1800; --led-soft: #F4D19A;
-  --free: #86C0CA; --free-forte: #B4E3EA; --gold: #D6BD7C; --erro: #FF9C8A;
+  --free: #86C0CA; --free-forte: #B4E3EA;
+  /* horários vagos: dourado claro, da família do âmbar do dia de hoje */
+  --vago: #FFCB7A; --vago-texto: #FFE2B0; --vago-fundo: rgba(255, 203, 122, .16); --vago-forte: rgba(255, 203, 122, .28); --vago-borda: rgba(255, 203, 122, .62); --gold: #D6BD7C; --erro: #FF9C8A;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }

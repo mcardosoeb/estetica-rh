@@ -174,3 +174,12 @@ export function minutosNoDia(iso: string, data: DataLocal): number {
   const local = paraLocal(msDe(iso));
   return Math.round(diasEntre(data, local.data) * 1440 + local.min);
 }
+
+/** Mesmo dia no mês ao lado (31 de janeiro + 1 mês = 28 de fevereiro). */
+export function somarMeses(data: string, n: number): string {
+  const [a, m, d] = partesData(data);
+  const total = a * 12 + (m - 1) + n;
+  const ano = Math.floor(total / 12), mes = (total % 12) + 1;
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return `${ano}-${String(mes).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`;
+}

@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { faixaDeHoras, lado } from '@/lib/grade';
 import { diaCurto, diasEntre, duracaoTexto, hh, nomeDoDia, partesData } from '@/lib/tempo';
-import { nomeCurto } from '@/lib/texto';
+import { nomeCurto, primeiroNome } from '@/lib/texto';
 import type { AtendimentoDTO, CompromissoDTO, DiaDTO } from '@/lib/tipos';
 
 type Bloco =
@@ -101,7 +101,6 @@ export function GradeSemana({ dias, hoje, agoraMin, px, onDia, onAtendimento, on
                       <button key={`l${s}`} className={`gs-livre${h < 30 ? ' baixo' : ''}${h < 20 ? ' fino' : ''}`} style={{ top: y(s), height: h }}
                         onClick={() => onLivre(dia.data, s, e)} aria-label={`Livre ${nomeDoDia(dia.data)}, das ${hh(s)} às ${hh(e)}, ${duracaoTexto(e - s)}. Marcar`}>
                         {h >= 20 && <span className="gs-livre-rot">Livre</span>}
-                        {h >= 44 && <span className="gs-livre-hora">{hh(s)}–{hh(e)}</span>}
                       </button>
                     );
                   })}
@@ -115,7 +114,6 @@ export function GradeSemana({ dias, hoje, agoraMin, px, onDia, onAtendimento, on
                         <button key={b.id} className={`gs-ev gs-google${curto}`} style={estilo} onClick={() => onCompromisso(b.c, dia.data)}
                           aria-label={`Google: ${b.c.titulo}, ${hh(b.inicio)} às ${hh(b.fim)}`} title={`${b.c.titulo}, ${hh(b.inicio)} às ${hh(b.fim)}`}>
                           <span className="gs-ev-nome">{b.c.titulo}</span>
-                          <span className="gs-ev-hora">{hh(b.inicio)}</span>
                         </button>
                       );
                     }
@@ -124,8 +122,8 @@ export function GradeSemana({ dias, hoje, agoraMin, px, onDia, onAtendimento, on
                     return (
                       <button key={b.id} className={`gs-ev gs-atend st-${st}${curto}`} style={estilo} onClick={() => onAtendimento(a)}
                         aria-label={`${a.cliente}, ${a.rotulo}, ${hh(a.inicio)} às ${hh(a.fim)}`} title={`${a.cliente}, ${a.rotulo}, ${hh(a.inicio)} às ${hh(a.fim)}`}>
-                        <span className="gs-ev-nome">{nomeCurto(a.cliente)}</span>
-                        <span className="gs-ev-hora">{hh(a.inicio)}<span className="gs-ev-proc">, {a.rotulo}</span></span>
+                        {/* só o nome; o resto fica no card do agendamento */}
+                        <span className="gs-ev-nome"><span className="nome-1">{primeiroNome(a.cliente)}</span><span className="nome-2">{nomeCurto(a.cliente)}</span></span>
                       </button>
                     );
                   })}

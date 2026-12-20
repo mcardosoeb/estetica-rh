@@ -97,6 +97,13 @@ export interface MesDTO {
   dias: DiaDTO[];
 }
 
+export interface ContagemMesDTO {
+  mes: string;
+  hoje: string;
+  /** data -> número de atendimentos (sem os cancelados) */
+  dias: Record<string, number>;
+}
+
 export interface HabitualDTO {
   chave: string;
   procedimentos: { id: string; nome: string }[];
