@@ -41,7 +41,7 @@ export function Casca({ children }: { children: React.ReactNode }) {
             <Icone nome="pontos" />
           </button>
         )}
-        <Link href="/" className="topo-logo" aria-label="Hoje"><Logo tipo="rosto" /></Link>
+        <Link href="/" className="topo-logo" aria-label="Hoje"><Logo tipo="completa" /></Link>
         <div className="topo-dir">
           {menu === 'fechado' && <button className="marcar-topo so-largo" onClick={marcar}><Icone nome="mais" /><span>{textoMarcar}</span></button>}
           {estado?.mundo === 'demo' && (

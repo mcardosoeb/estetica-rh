@@ -27,7 +27,7 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - Densidade (pedido do dono, 20/12): barras fixas baixas no celular, linha do tempo com meio dia ou mais na tela (`pxPorMinuto`,
   horários de no mínimo 30 px numa linha só), e no computador (mouse) tudo mais compacto e ícones menores. Na tela larga o menu e o
   painel de Hoje se escondem na seta e voltam nos três pontinhos (preferência no aparelho).
-- Segunda rodada (dono, 20/12): Hoje só com a data no topo (logo do rosto), sem valores nos cards; tocar num agendamento abre o
+- Segunda rodada (dono, 20/12): Hoje só com a data no topo (logo completa com o nome, pedido de 20/12 no artefato), sem valores nos cards; tocar num agendamento abre o
   card em janela CENTRALIZADA (todas as folhas são janelas no centro) com horário em destaque, valor, telefone (WhatsApp) e
   observações. Painel do dia: "X de Y finalizados", Pendentes (sem valores) e calendário do mês com o número de atendimentos
   por dia (`CalendarioMes.tsx`, `/api/contagem`; tocar abre `/agenda?dia=`). No celular e tablet o painel abre pelos três
