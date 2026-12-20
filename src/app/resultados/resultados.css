@@ -1,8 +1,7 @@
 /* ======================================================================
-   Resultados (computador). Mesma parede petróleo; os números grandes usam a
-   Archivo larga. Gráficos com uma cor cada: porcelana para o que rende
-   (a cor dos atendimentos), âmbar para o que atrasa (a cor do atraso na tela
-   Hoje) e verde-água para o horário livre (a cor dos espaços livres).
+   Resultados. Estilo claro. Gráficos com uma cor cada: petróleo para o que
+   rende (a cor de destaque), âmbar para o que atrasa (a cor de quem está em
+   atendimento) e dourado para o horário livre (a cor dos horários livres).
    ====================================================================== */
 .tela-resultados { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 16px 56px; overscroll-behavior: contain; }
 .tela-resultados > * { max-width: 1160px; margin-left: auto; margin-right: auto; }
@@ -18,7 +17,7 @@
 .res-conteudo { transition: opacity .18s ease-out; }
 .res-conteudo.atualizando { opacity: .5; }
 .res-notas { display: grid; gap: 6px; margin-top: 4px; }
-.res-nota { font-size: 14.5px; line-height: 1.45; color: var(--led-soft); padding-left: 10px; border-left: 2px solid rgba(255, 181, 71, .7); }
+.res-nota { font-size: 14.5px; line-height: 1.45; color: var(--led-soft); padding-left: 10px; border-left: 2px solid var(--atual); }
 
 /* ------------------------------------------------------------------ números do período */
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 18px 0 6px; border-top: 1.5px solid var(--rule-2); }
@@ -54,14 +53,14 @@
   display: grid; grid-template-columns: var(--rotulo) minmax(0, 1fr); align-items: center; gap: var(--vao);
   min-height: 42px; padding: 2px 0; border-radius: 6px; outline-offset: 0;
 }
-.barra-linha:hover, .barra-linha:focus-visible { background: rgba(150, 196, 205, .07); }
+.barra-linha:hover, .barra-linha:focus-visible { background: var(--bg); }
 .barra-rotulo { display: flex; flex-direction: column; min-width: 0; padding-left: 2px; }
 .barra-nome { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barra-sub { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barra-trilho { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.barra { flex: none; height: 20px; width: calc((100% - var(--ponta)) * var(--v)); min-width: 2px; background: var(--block); border-radius: 0 4px 4px 0; }
-.tom-led .barra { background: var(--led); }
-.barra-valor { font-size: 14px; font-weight: 600; white-space: nowrap; position: relative; z-index: 1; text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 2px var(--bg); }
+.barra { flex: none; height: 20px; width: calc((100% - var(--ponta)) * var(--v)); min-width: 2px; background: var(--acento); border-radius: 0 4px 4px 0; }
+.tom-led .barra { background: var(--atual); }
+.barra-valor { font-size: 14px; font-weight: 600; white-space: nowrap; position: relative; z-index: 1; text-shadow: 0 0 3px var(--sup), 0 0 3px var(--sup), 0 0 2px var(--sup); }
 .barras-ref {
   position: absolute; top: 0; bottom: 0; z-index: 0; pointer-events: none; border-left: 1.5px dashed var(--text-2);
   left: calc(var(--rotulo) + var(--vao) + (100% - var(--rotulo) - var(--vao) - var(--ponta)) * var(--pos));
@@ -72,8 +71,8 @@
 /* dica ao passar o mouse ou focar uma marca */
 .dica {
   position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 8px)); width: max-content; max-width: 300px;
-  background: var(--block); color: var(--block-ink); font-size: 13.5px; line-height: 1.4; padding: 8px 11px; border-radius: 8px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .35); pointer-events: none;
+  background: #1B2A30; color: #FFFFFF; font-size: 13.5px; line-height: 1.4; padding: 8px 11px; border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(10, 44, 53, .25); pointer-events: none;
 }
 
 /* grade de horários livres: uma cor só, mais clara onde sobra mais */
@@ -87,7 +86,8 @@
   background: var(--cor, var(--done)); color: var(--text); font-size: 15px; font-weight: 650;
 }
 .celula.n0 { color: var(--text-2); font-weight: 550; }
-.celula.n4, .celula.n5 { color: var(--block-ink); }
+.celula.n1, .celula.n2, .celula.n3, .celula.n4 { color: #3A2600; }
+.celula.n5 { color: #FFFFFF; }
 .celula.fechada { background: transparent; border: 1px dashed var(--rule-2); color: var(--text-3); font-size: 13px; font-weight: 500; }
 .grade-escala { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; color: var(--text-3); }
 .grade-escala-cores { display: inline-flex; gap: 2px; }

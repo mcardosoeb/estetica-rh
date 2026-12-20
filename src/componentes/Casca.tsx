@@ -7,12 +7,16 @@ import { usePreferencia } from '@/cliente/preferencias';
 import { rascunhoVazio } from '@/cliente/rascunho';
 import { AvisoFlutuante } from './AvisoFlutuante';
 import { Folhas } from './Folhas';
-import { Icone } from './Icone';
+import { Icone, type NomeIcone } from './Icone';
 import { Logo } from './Logo';
 import { TelaEntrar } from '@/telas/Entrar';
 
-function Aba({ href, rotulo, atual, classe = '' }: { href: string; rotulo: string; atual: boolean; classe?: string }) {
-  return <Link href={href} className={`aba${atual ? ' atual' : ''}${classe ? ` ${classe}` : ''}`} aria-current={atual ? 'page' : undefined}>{rotulo}</Link>;
+function Aba({ href, rotulo, icone, atual, classe = '' }: { href: string; rotulo: string; icone: NomeIcone; atual: boolean; classe?: string }) {
+  return (
+    <Link href={href} className={`aba${atual ? ' atual' : ''}${classe ? ` ${classe}` : ''}`} aria-current={atual ? 'page' : undefined}>
+      <Icone nome={icone} /><span>{rotulo}</span>
+    </Link>
+  );
 }
 
 const MENU = ['aberto', 'fechado'] as const;
@@ -56,12 +60,19 @@ export function Casca({ children }: { children: React.ReactNode }) {
       </header>
       <main className="principal">{children}</main>
       <nav className="abas" aria-label="Áreas">
-        <Aba href="/" rotulo="Hoje" atual={area === 'hoje'} />
-        <Aba href="/agenda" rotulo="Agenda" atual={area === 'agenda'} />
-        <Aba href="/clientes" rotulo="Clientes" atual={area === 'clientes'} />
-        <Aba href="/resultados" rotulo="Resultados" atual={area === 'resultados'} />
+        <Aba href="/" rotulo="Hoje" icone="casa" atual={area === 'hoje'} />
+        <Aba href="/agenda" rotulo="Agenda" icone="calendario" atual={area === 'agenda'} />
+        <Aba href="/clientes" rotulo="Clientes" icone="pessoas" atual={area === 'clientes'} />
+        <Aba href="/resultados" rotulo="Resultados" icone="grafico" atual={area === 'resultados'} />
+        {/* tela larga: atalhos do menu do lado (no celular ficam em Ajustes, na engrenagem) */}
+        <p className="abas-secao" aria-hidden="true">Cadastros</p>
+        <Aba href="/ajustes/procedimentos" rotulo="Procedimentos" icone="lista" atual={caminho.startsWith('/ajustes/procedimentos')} classe="aba-extra" />
+        <p className="abas-secao" aria-hidden="true">Ajustes</p>
+        <Aba href="/ajustes#google" rotulo="Google Agenda" icone="nuvem" atual={false} classe="aba-extra" />
+        <Aba href="/ajustes#dados" rotulo="Planilhas e cópia" icone="baixar" atual={false} classe="aba-extra" />
+        <Aba href="/ajustes" rotulo="Todos os ajustes" icone="ajustes" atual={area === 'ajustes' && !caminho.startsWith('/ajustes/procedimentos')} classe="aba-extra" />
         <button className="marcar" onClick={marcar}>
-          <Icone nome="mais" /><span>{textoMarcar}</span>
+          <Icone nome="mais" /><span>{textoMarcar}{textoMarcar === 'Marcar' && <span className="marcar-mais"> horário</span>}</span>
         </button>
         <button className="esconder-menu so-largo" onClick={() => trocarMenu('fechado')} aria-label="Esconder o menu" title="Esconder o menu">
           <Icone nome="voltar" />

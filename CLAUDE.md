@@ -13,6 +13,9 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - `npm run capturas`: capturas de tela nos 4 tamanhos, com o app rodando (`BASE=http://localhost:3000`), em `capturas/`
 
 ## Decisões
+- Visual (dono, 20/12): estilo claro de painel. Fundo cinza claro, cartões brancos, fonte Inter (`src/app/fonts`), petróleo da marca como destaque
+  (`--acento`), horários livres em dourado claro (`--vago*`), linha do agora vermelha (`--led`), quem está em atendimento em âmbar (`--atual`).
+  Tokens em `globals.css`. Na tela larga, topo na largura toda e menu do lado com ícones e seções (Cadastros, Ajustes); no celular, abas com ícone embaixo.
 - Next.js 16 (App Router, sem Cache Components) + TypeScript, better-sqlite3, CSS próprio com tokens (sem Tailwind).
 - Bancos separados por mundo: `demo.db` (fictício), `real.db` e `sistema.db` (sessões e conexões Google). Nunca misturar.
 - Dinheiro em centavos. Horas no banco em UTC (ISO); regras usam data local + minutos desde a meia-noite em America/Sao_Paulo (`src/lib/tempo.ts`).

@@ -24,5 +24,5 @@ Veja `.env.example`. Para os dados reais é preciso configurar o login do Google
 
 ## Licenças
 
-A fonte Archivo é distribuída sob a SIL Open Font License (`docs/licencas/Archivo-OFL.txt`).
+A fonte Inter é distribuída sob a SIL Open Font License (`docs/licencas/Inter-OFL.txt`).
 A logo pertence a Rafaela Holsbach Estética.

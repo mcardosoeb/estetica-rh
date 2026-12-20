@@ -1,20 +1,22 @@
 /* ======================================================================
-   Direção A, "Parede": petróleo da parede da clínica, blocos em porcelana
-   (os armários brancos) e a luz quente do LED marcando o agora.
-   Uma família só, Archivo, com largura variável: condensada nos horários,
-   larga na data. Cor só quando significa algo.
+   Estilo claro (pedido do dono, 20/12): painel claro com menu do lado e
+   cartões brancos. Petróleo da marca como cor de destaque, dourado claro
+   nos horários livres e vermelho só na linha do agora. Fonte Inter.
    ====================================================================== */
 :root {
-  --bg: #0A2C35; --bg-2: #0D3641; --bar: #06222A; --sheet: #0E3743;
-  --rule: rgba(150, 196, 205, .13); --rule-2: rgba(150, 196, 205, .26);
-  --text: #EEF2EF; --text-2: #A9C3C8; --text-3: #7699A1;
-  --block: #EEF2EF; --block-ink: #0A2C35; --block-ink-2: #46666E;
-  --done: #11414C; --done-ink: #C2D6D9; --done-ink-2: #97B7BD;
-  --led: #FFB547; --led-ink: #2A1800; --led-soft: #F4D19A;
-  --free: #86C0CA; --free-forte: #B4E3EA;
-  /* horários vagos: dourado claro, da família do âmbar do dia de hoje */
-  --vago: #FFCB7A; --vago-texto: #FFE2B0; --vago-fundo: rgba(255, 203, 122, .16); --vago-forte: rgba(255, 203, 122, .28); --vago-borda: rgba(255, 203, 122, .62); --gold: #D6BD7C; --erro: #FF9C8A;
-  color-scheme: dark;
+  --bg: #F4F6F8; --sup: #FFFFFF; --bg-2: #EEF2F4; --bar: #FFFFFF; --sheet: #FFFFFF;
+  --rule: #E3E8EC; --rule-2: #CBD5DA; --sombra: 0 1px 2px rgba(16, 34, 40, .04);
+  --text: #1B2A30; --text-2: #4A5A61; --text-3: #66757B;
+  --acento: #0E5E6F; --acento-forte: #0A4A58; --acento-ink: #FFFFFF; --acento-suave: #E4EFF1;
+  --block: #E8F1F3; --block-ink: #12343C; --block-ink-2: #47656D;
+  --done: #F1F4F5; --done-ink: #4A5A61; --done-ink-2: #66757B;
+  /* --led: o agora (linha vermelha); --atual: quem está sendo atendida */
+  --led: #D9443A; --led-ink: #FFFFFF; --led-soft: #8A4B00; --atual: #E08A00;
+  --free: #0E5E6F; --free-forte: #0A4A58;
+  /* horários vagos: dourado claro */
+  --vago: #E9B44C; --vago-ink: #3A2600; --vago-texto: #6E4700; --vago-fundo: #FFF6E3; --vago-forte: #FDEBC4; --vago-borda: #F0C978;
+  --gold: #0A2C35; --erro: #B3261E; --aviso-fundo: #FFF4E0;
+  color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -32,5 +34,5 @@ input, textarea, select { font: inherit; color: inherit; }
 :is(p, h1, h2, h3, dl, dd, ol, ul) { margin: 0; }
 :is(ol, ul) { padding: 0; }
 svg.ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-:focus-visible { outline: 3px solid var(--led); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

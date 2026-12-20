@@ -128,8 +128,8 @@ export function Barras({ itens, referencia, tom = 'bloco', maximo, descricao }: 
 
 /* ------------------------------------------------------------------ grade de horários livres */
 
-/** Cinco tons de um verde-água só (o mesmo dos espaços livres da agenda), do mais escuro ao mais claro. */
-export const RAMPA_LIVRE = ['#346067', '#447B85', '#5598A3', '#6FB5C0', '#8FD1DC'];
+/** Cinco tons de um dourado só (o mesmo dos horários livres da agenda), do mais claro ao mais escuro. */
+export const RAMPA_LIVRE = ['#FDF1D6', '#F8DC9C', '#F0C463', '#DCA233', '#8F6309'];
 
 export function nivelLivre(media: number, max: number): number {
   if (media <= 0 || max <= 0) return 0;
