@@ -395,18 +395,37 @@ test('a janela do Marcar cabe na tela em todos os passos, mesmo com a fileira de
 
 test('a cliente marca sozinha pelo link e a Rafaela vê em Hoje', async ({ page, browser }) => {
   // página pública, sem nada do app (outro contexto: a cliente não tem login nem cache)
+  await page.goto('/');
+  const base = new URL(page.url()).origin;
+  const r = await page.request.patch('/api/link', { data: { whatsapp: '(44) 99999-0000' }, headers: { origin: base } });
+  expect(r.ok()).toBeTruthy();
   const cliente = await browser.newPage({ viewport: page.viewportSize()! });
   await cliente.goto('/agendar/demo');
   await expect(cliente.getByRole('heading', { name: 'Agende seu horário' })).toBeVisible();
   await expect(cliente.locator('nav.abas')).toHaveCount(0);
   await cliente.locator('.pub-proc').filter({ hasText: 'LED axila' }).click();
   await cliente.getByRole('button', { name: 'Escolher horário' }).click();
+  // calendário do mês: dias sem horário ficam apagados; dá para ir aos próximos meses
+  const cal = cliente.locator('.pub-cal');
+  await expect(cal.getByRole('radio', { checked: true })).toHaveCount(1);
+  await expect(cal.locator('.pub-cal-dia:disabled').first()).toBeVisible();
+  await cal.getByRole('button', { name: 'Próximo mês' }).click();
+  await expect(cal.getByRole('button', { name: 'Mês anterior' })).toBeEnabled();
+  await cal.locator('.pub-cal-dia.livre').first().click();
   await cliente.locator('.pub-hora').first().click();
   await cliente.getByRole('button', { name: 'Continuar' }).click();
   await cliente.getByLabel('Nome').fill('laura link teste');
   await cliente.getByLabel('WhatsApp com DDD').fill('(44) 99777-1234');
   await cliente.getByRole('button', { name: 'Confirmar agendamento' }).click();
   await expect(cliente.getByRole('heading', { name: /Horário marcado, Laura!/ })).toBeVisible();
+  // a mensagem no WhatsApp já vai escrita com os dados do horário
+  const zap = cliente.getByRole('link', { name: 'Enviar mensagem no WhatsApp' });
+  const href = (await zap.getAttribute('href'))!;
+  expect(href).toMatch(/^https:\/\/wa\.me\/5544999990000\?text=/);
+  const texto = decodeURIComponent(href.split('text=')[1]);
+  expect(texto).toContain('LED axila');
+  expect(texto).toContain('Nome: Laura Link Teste');
+  expect(texto).toMatch(/às \d{1,2}h/);
   const largura = cliente.viewportSize()!.width;
   expect(await cliente.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largura);
   await cliente.close();

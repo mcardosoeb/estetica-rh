@@ -16,7 +16,7 @@ interface AjustesLink {
 }
 
 const ANTECEDENCIAS: [number, string][] = [[60, '1 h'], [120, '2 h'], [240, '4 h'], [1440, '1 dia']];
-const PRAZOS = [15, 30, 60];
+const PRAZOS = [30, 60, 90];
 
 export function SecaoLink() {
   const { estado, mudar, avisar } = useApp();

@@ -6,8 +6,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { reais } from '@/lib/dinheiro';
-import { diaEMes, duracaoTexto, hh } from '@/lib/tempo';
-import { linkWhatsApp, listaE, maiuscula } from '@/lib/texto';
+import { diaEMes, diaSemana, duracaoTexto, hh, nomeDaSemana, nomeDoMes, somarMeses } from '@/lib/tempo';
+import { capitalizarNome, linkWhatsApp, listaE, maiuscula } from '@/lib/texto';
 
 type Mundo = 'real' | 'demo';
 interface Proc { id: string; nome: string; preco: number; tempo: number }
@@ -33,6 +33,69 @@ function quando(data: string, frase: string): string {
   return maiuscula(frase.includes('dia') ? frase : `${frase}, ${diaEMes(data)}`);
 }
 
+/** Mensagem pronta para a cliente mandar no WhatsApp depois de marcar (ela só aperta enviar). */
+function mensagemAgendado(a: Agendado, nomeCompleto: string, valor: number | null, obs: string): string {
+  return [
+    'Olá! Acabei de agendar pelo link:',
+    '',
+    `*${listaE(a.procedimentos)}*`,
+    `${quando(a.data, a.frase)}, às ${hh(a.inicio)} (até ${hh(a.fim)})`,
+    ...(valor ? [`Valor: ${reais(valor)}`] : []),
+    `Nome: ${capitalizarNome(nomeCompleto.trim()) || a.nome}`,
+    ...(obs.trim() ? [`Observação: ${obs.trim()}`] : []),
+  ].join('\n');
+}
+
+const SEMANA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+
+/**
+ * Calendário do mês (segunda a domingo), como o da agenda dela: dias com horário livre ficam
+ * tocáveis; o que já passou, fica fora do prazo ou não tem horário aparece apagado.
+ */
+function CalendarioPublico({ dias, hoje, ate, dia, onDia }: { dias: Dia[]; hoje: string; ate: string; dia: string | null; onDia: (d: string) => void }) {
+  const livres = useMemo(() => new Set(dias.map(d => d.data)), [dias]);
+  const primeiroMes = hoje.slice(0, 7);
+  const ultimoMes = ate.slice(0, 7);
+  const [mes, setMes] = useState(() => (dia ?? dias[0]?.data ?? hoje).slice(0, 7));
+  const [ano, m] = mes.split('-').map(Number);
+  const primeiro = `${mes}-01`;
+  const vazios = (diaSemana(primeiro) + 6) % 7;
+  const total = new Date(Date.UTC(ano, m, 0)).getUTCDate();
+  const datas = Array.from({ length: total }, (_, i) => `${mes}-${String(i + 1).padStart(2, '0')}`);
+  const livresNoMes = datas.filter(d => livres.has(d)).length;
+  const mover = (n: number) => setMes(somarMeses(primeiro, n).slice(0, 7));
+  return (
+    <div className="pub-cal">
+      <div className="pub-cal-topo">
+        <h2 className="pub-cal-mes" aria-live="polite">{nomeDoMes(m).replace(/^./, c => c.toUpperCase())} de {ano}</h2>
+        <button type="button" className="pub-cal-seta" onClick={() => mover(-1)} disabled={mes <= primeiroMes} aria-label="Mês anterior">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="pub-ico"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <button type="button" className="pub-cal-seta" onClick={() => mover(1)} disabled={mes >= ultimoMes} aria-label="Próximo mês">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="pub-ico"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+      <div className="pub-cal-grade" role="radiogroup" aria-label="Dia">
+        {SEMANA.map((l, i) => <span key={i} className="pub-cal-sem" aria-hidden="true">{l}</span>)}
+        {Array.from({ length: vazios }, (_, i) => <span key={`v${i}`} />)}
+        {datas.map(d => {
+          const livre = livres.has(d);
+          const num = Number(d.slice(8));
+          return (
+            <button key={d} type="button" role="radio" aria-checked={d === dia} disabled={!livre}
+              className={`pub-cal-dia${d === dia ? ' ligado' : ''}${d === hoje ? ' hoje' : ''}${livre ? ' livre' : ''}`}
+              aria-label={`${nomeDaSemana(diaSemana(d))}, ${diaEMes(d)}${livre ? '' : ', sem horário'}`}
+              onClick={() => onDia(d)}>
+              {num}
+            </button>
+          );
+        })}
+      </div>
+      {!livresNoMes && <p className="pub-nota">Sem horário livre neste mês.{mes < ultimoMes ? ' Veja o próximo.' : ''}</p>}
+    </div>
+  );
+}
+
 function Logo() {
   return <span role="img" aria-label="Rafaela Holsbach Estética" className="pub-logo" />;
 }
@@ -48,6 +111,7 @@ export function AgendarPublico({ mundo }: { mundo: Mundo }) {
   const [passo, setPasso] = useState<Passo>('procedimento');
   const [escolhidos, setEscolhidos] = useState<string[]>([]);
   const [dias, setDias] = useState<Dia[] | null>(null);
+  const [prazo, setPrazo] = useState<{ hoje: string; ate: string } | null>(null);
   const [carregandoDias, setCarregandoDias] = useState(false);
   const [dia, setDia] = useState<string | null>(null);
   const [inicio, setInicio] = useState<number | null>(null);
@@ -79,8 +143,9 @@ export function AgendarPublico({ mundo }: { mundo: Mundo }) {
     setCarregandoDias(true);
     setErro(null);
     try {
-      const r = await pedir<{ dias: Dia[] }>(`${base}/horarios?procs=${escolhidos.join(',')}`);
+      const r = await pedir<{ dias: Dia[]; hoje: string; ate: string }>(`${base}/horarios?procs=${escolhidos.join(',')}`);
       setDias(r.dias);
+      setPrazo({ hoje: r.hoje, ate: r.ate });
       setDia(manterDia && r.dias.some(d => d.data === manterDia) ? manterDia : r.dias[0]?.data ?? null);
       setInicio(null);
     } catch (e) {
@@ -128,12 +193,14 @@ export function AgendarPublico({ mundo }: { mundo: Mundo }) {
     setDia(null);
     setInicio(null);
     setObs('');
+    setPrazo(null);
     setAgendado(null);
     setErro(null);
     setPasso('procedimento');
   };
 
   const whats = linkWhatsApp(pagina?.whatsapp);
+  const whatsPronto = agendado ? linkWhatsApp(pagina?.whatsapp, mensagemAgendado(agendado, nome, total || null, obs)) : null;
   const voltar = passo === 'horario' ? () => setPasso('procedimento') : passo === 'dados' ? () => setPasso('horario') : null;
   const etapas = ['Procedimento', 'Dia e horário', 'Seus dados'];
   const indice = passo === 'procedimento' ? 0 : passo === 'horario' ? 1 : 2;
@@ -215,15 +282,7 @@ export function AgendarPublico({ mundo }: { mundo: Mundo }) {
                 )}
                 {!carregandoDias && dias && dias.length > 0 && (
                   <>
-                    <div className="pub-dias" role="radiogroup" aria-label="Dia">
-                      {dias.map(d => (
-                        <button key={d.data} type="button" role="radio" aria-checked={d.data === dia} className={`pub-dia${d.data === dia ? ' ligado' : ''}`}
-                          onClick={() => { setDia(d.data); setInicio(null); }}>
-                          <span className="pub-dia-rot">{d.rotulo.split(' ')[0]}</span>
-                          <span className="pub-dia-num">{d.data.slice(8).replace(/^0/, '')}</span>
-                        </button>
-                      ))}
-                    </div>
+                    {prazo && <CalendarioPublico key={`${prazo.hoje}${dias.length}`} dias={dias} hoje={prazo.hoje} ate={prazo.ate} dia={dia} onDia={d => { setDia(d); setInicio(null); }} />}
                     {diaEscolhido && (
                       <>
                         <h2 className="pub-subtitulo">{quando(diaEscolhido.data, diaEscolhido.frase)}</h2>
@@ -280,9 +339,9 @@ export function AgendarPublico({ mundo }: { mundo: Mundo }) {
                 <h1 className="pub-titulo" tabIndex={-1} ref={tituloRef}>Horário marcado, {agendado.nome}!</h1>
                 <p className="pub-pronto-hora">{quando(agendado.data, agendado.frase)}, às {hh(agendado.inicio)}</p>
                 <p className="pub-texto">{listaE(agendado.procedimentos)}, até {hh(agendado.fim)}.</p>
-                {whats && <p className="pub-texto">Se precisar mudar ou desmarcar, é só chamar a Rafaela no WhatsApp.</p>}
+                {whatsPronto && <p className="pub-texto">Mande a mensagem com os dados do horário para a Rafaela no WhatsApp. Se precisar mudar ou desmarcar, é só falar com ela por lá.</p>}
                 <div className="pub-pronto-acoes">
-                  {whats && <a className="pub-btn" href={whats} target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a>}
+                  {whatsPronto && <a className="pub-btn" href={whatsPronto} target="_blank" rel="noopener noreferrer">Enviar mensagem no WhatsApp</a>}
                   <button type="button" className="pub-btn secundario" onClick={recomecar}>Marcar outro horário</button>
                 </div>
               </section>

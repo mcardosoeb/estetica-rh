@@ -44,14 +44,15 @@ export function limparNome(nome: string): string {
  * Link direto para a conversa no WhatsApp (wa.me). Número brasileiro com DDD (10 ou 11 dígitos) ganha o 55;
  * com 55 na frente (12 ou 13 dígitos) fica como está. Sem número que dê para usar: null.
  */
-export function linkWhatsApp(tel: string | null | undefined): string | null {
+/** Link wa.me para a conversa; com `texto`, a mensagem já vem escrita (a pessoa só aperta enviar). */
+export function linkWhatsApp(tel: string | null | undefined, texto?: string): string | null {
   if (!tel) return null;
   let d = tel.replace(/\D/g, '');
   // 0 de operadora antes do DDD ("044 99812-3456")
   if ((d.length === 11 || d.length === 12) && d[0] === '0' && d[1] !== '0') d = d.slice(1);
   if (d.length === 10 || d.length === 11) d = `55${d}`;
   else if (!((d.length === 12 || d.length === 13) && d.startsWith('55'))) return null;
-  return `https://wa.me/${d}`;
+  return `https://wa.me/${d}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`;
 }
 
 export function formatarTelefone(tel: string): string {

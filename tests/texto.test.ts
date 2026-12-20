@@ -41,6 +41,7 @@ describe('dinheiro em centavos', () => {
 describe('linkWhatsApp', () => {
   it('abre a conversa direto, com o 55 do Brasil', () => {
     expect(linkWhatsApp('(44) 99812-3456')).toBe('https://wa.me/5544998123456');
+    expect(linkWhatsApp('(44) 99812-3456', 'Olá! Às 9h & tal')).toBe('https://wa.me/5544998123456?text=Ol%C3%A1!%20%C3%80s%209h%20%26%20tal');
     expect(linkWhatsApp('44 3642-1234')).toBe('https://wa.me/554436421234');
     expect(linkWhatsApp('+55 44 99812-3456')).toBe('https://wa.me/5544998123456');
     expect(linkWhatsApp('044 99812-3456')).toBe('https://wa.me/5544998123456');

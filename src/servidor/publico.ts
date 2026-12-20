@@ -34,7 +34,7 @@ export function lerAjustesLink(db: Banco, mundo: Mundo): AjustesLink {
     // na demonstração vem ligado, para dar para experimentar; nos dados reais, ela liga quando quiser
     ativo: ativo == null ? mundo === 'demo' : ativo === '1',
     antecedencia: Number(lerConfig(db, 'link_antecedencia') ?? 120),
-    dias: Number(lerConfig(db, 'link_dias') ?? 30),
+    dias: Number(lerConfig(db, 'link_dias') ?? 90),
     whatsapp: lerConfig(db, 'link_whatsapp'),
     endereco: lerConfig(db, 'link_endereco'),
     ocultos,
@@ -97,7 +97,7 @@ function iniciosDoDia(db: Banco, data: DataLocal, agoraMs: number, duracao: numb
   return [...saida].sort((x, y) => x - y);
 }
 
-export function horariosPublicos(db: Banco, mundo: Mundo, agoraMs: number, ids: string[]): { duracao: number; dias: DiaPublicoDTO[] } {
+export function horariosPublicos(db: Banco, mundo: Mundo, agoraMs: number, ids: string[]): { duracao: number; hoje: string; ate: string; dias: DiaPublicoDTO[] } {
   const a = lerAjustesLink(db, mundo);
   const procs = procedimentosDoLink(db, mundo, agoraMs, ids);
   const duracao = procs.reduce((t, p) => t + p.tempo, 0);
@@ -108,7 +108,8 @@ export function horariosPublicos(db: Banco, mundo: Mundo, agoraMs: number, ids: 
     const inicios = iniciosDoDia(db, data, agoraMs, duracao, a.antecedencia);
     if (inicios.length) dias.push({ data, rotulo: rotuloDia(data, hoje), frase: fraseDia(data, hoje), inicios });
   }
-  return { duracao, dias };
+  // hoje e ate: o calendário da página mostra o mês inteiro e apaga o que fica fora do prazo
+  return { duracao, hoje, ate: somarDias(hoje, a.dias), dias };
 }
 
 /** Só dígitos, sem o 55 do país e sem o 0 da operadora: para achar a mesma cliente pelo telefone. */
