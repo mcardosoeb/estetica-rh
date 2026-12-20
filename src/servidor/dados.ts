@@ -15,7 +15,7 @@ import { esperarRodada } from './google/sincronizar';
 import { novoId } from './ids';
 import { registrar } from './log';
 
-export type TipoPlanilha = 'atendimentos' | 'clientes' | 'despesas';
+export type TipoPlanilha = 'atendimentos' | 'clientes';
 
 const SITUACAO: Record<string, string> = {
   marcado: 'Marcado', em_atendimento: 'Em atendimento', finalizado: 'Finalizado', faltou: 'Faltou', cancelado: 'Cancelado',
@@ -61,10 +61,6 @@ export function planilha(db: Banco, tipo: TipoPlanilha): string {
       ...linhas.map(l => [texto(l.nome), texto(l.telefone), texto(l.observacao), l.feitos, dataHora(l.ultimo).data]),
     ]);
   }
-  if (tipo === 'despesas') {
-    const linhas = db.prepare('SELECT data, descricao, valor FROM despesas ORDER BY data, criado_em').all() as { data: string; descricao: string; valor: number }[];
-    return paraCsv([['Data', 'Descrição', 'Valor (R$)'], ...linhas.map(l => [dataCompleta(l.data), texto(l.descricao), dinheiro(l.valor)])]);
-  }
   const linhas = db.prepare(`SELECT a.inicio, a.fim, a.status, a.real_inicio, a.real_fim, a.preco, a.valor, a.pagamento, a.pago_em, a.observacao,
       c.nome AS cliente,
       (SELECT group_concat(p.nome, ' + ') FROM (SELECT ap.procedimento_id FROM atendimento_procedimentos ap WHERE ap.atendimento_id = a.id ORDER BY ap.ordem) x
@@ -99,7 +95,7 @@ export async function gerarCopia(mundo: Mundo): Promise<Buffer> {
 }
 
 const CABECALHO_SQLITE = 'SQLite format 3\u0000';
-const TABELAS = ['config', 'procedimentos', 'clientes', 'atendimentos', 'atendimento_procedimentos', 'despesas'];
+const TABELAS = ['config', 'procedimentos', 'clientes', 'atendimentos', 'atendimento_procedimentos'];
 
 function removerArquivo(arquivo: string) {
   for (const extra of ['', '-wal', '-shm', '-journal']) fs.rmSync(arquivo + extra, { force: true });

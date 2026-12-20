@@ -90,7 +90,6 @@ describe('demonstração: volume e histórico', () => {
     expect(conta("SELECT COUNT(*) AS n FROM atendimentos WHERE status = 'cancelado'")).toBeGreaterThan(0);
     expect(conta("SELECT COUNT(*) AS n FROM atendimentos WHERE status = 'finalizado' AND pago_em IS NULL")).toBeGreaterThan(0);
     expect(conta("SELECT COUNT(*) AS n FROM atendimentos WHERE medicao_valida = 0")).toBeGreaterThan(0);
-    expect(conta('SELECT COUNT(*) AS n FROM despesas')).toBeGreaterThan(5);
   });
 
   it('mostra os casos de tempo por cliente', () => {

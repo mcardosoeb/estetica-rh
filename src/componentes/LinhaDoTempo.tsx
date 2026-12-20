@@ -47,7 +47,7 @@ export function LinhaDoTempo({ dia, agoraMin, px, leitura, rotulo, onAtendimento
     const de = Math.min(exp?.abre ?? 9 * 60, ...inicios);
     const ate = Math.max(exp?.fecha ?? 18 * 60, ...fins);
     const agora = agoraMin != null ? agoraMin : dia.passado ? Infinity : -Infinity;
-    return montarLinha<Item>({ itens, de, ate, agora, livres: dia.livres, px, minH: 52, livreMinH: 50, almocoH: 34, passadoH: 18 });
+    return montarLinha<Item>({ itens, de, ate, agora, livres: dia.livres, px, minH: 30, livreMinH: 30, almocoH: 22, passadoH: 12 });
   }, [dia, agoraMin, px]);
 
   useEffect(() => {
@@ -74,10 +74,10 @@ export function LinhaDoTempo({ dia, agoraMin, px, leitura, rotulo, onAtendimento
               const [li, lf] = s.livre;
               const d = lf - li;
               return (
-                <button key={`l${s.inicio}`} className="livre" style={{ top: s.y, height: s.h }} onClick={() => onLivre([li, lf])}
+                <button key={`l${s.inicio}`} className={`livre${s.h < 40 ? ' baixo' : ''}`} style={{ top: s.y, height: s.h }} onClick={() => onLivre([li, lf])}
                   aria-label={`Livre das ${hh(li)} às ${hh(lf)}, ${duracaoTexto(d)}. Marcar`}>
                   <span className="livre-texto"><span className="livre-rotulo">Livre, {duracaoTexto(d)}</span><span className="livre-hora">{hh(li)} às {hh(lf)}</span></span>
-                  <span className="livre-mais"><Icone nome="mais" /></span>
+                  <span className="livre-mais"><Icone nome="mais" />Marcar</span>
                 </button>
               );
             }
@@ -91,7 +91,7 @@ export function LinhaDoTempo({ dia, agoraMin, px, leitura, rotulo, onAtendimento
                   if (it.tipo === 'compromisso') {
                     const c = it.c;
                     return (
-                      <button key={c.id} className="ev google" style={estilo} onClick={() => onCompromisso(c)}
+                      <button key={c.id} className={`ev google${p.altura < 44 ? ' compacto' : ''}`} style={estilo} onClick={() => onCompromisso(c)}
                         aria-label={`Compromisso do Google: ${c.titulo}, ${hh(c.inicio)} às ${hh(c.fim)}`}>
                         <span className="ev-nome">{c.titulo}</span>
                         <span className="ev-sub">Google, {hh(c.inicio)} às {hh(c.fim)}</span>
@@ -99,7 +99,7 @@ export function LinhaDoTempo({ dia, agoraMin, px, leitura, rotulo, onAtendimento
                     );
                   }
                   const a = it.a;
-                  const compacto = p.altura < 66 || p.cols > 1;
+                  const compacto = p.altura < 44 || p.cols > 1;
                   const atraso = leitura?.atrasoPorId.get(a.id);
                   const st = a.status === 'finalizado' ? 'feito' : a.status === 'faltou' ? 'faltou' : a.status === 'em_atendimento' ? 'atual' : 'marcado';
                   const ehProxima = a.id === proximaId && a.status === 'marcado';

@@ -11,6 +11,7 @@ import { fraseDoPagamento, plural, primeiroNome } from '@/lib/texto';
 import type { AtendimentoDTO, ClienteDTO, TempoClienteDTO } from '@/lib/tipos';
 import { Carregando, ErroTela } from '@/componentes/Estados';
 import { Icone } from '@/componentes/Icone';
+import { TelefoneCliente } from '@/componentes/Telefone';
 
 const ORIGEM: Record<TempoClienteDTO['origem'], string> = {
   mediana: 'Pelas últimas vezes',
@@ -41,7 +42,7 @@ export function TelaCliente({ id }: { id: string }) {
       <div className="cliente-cab">
         <div>
           <h1 className="tela-titulo">{c.nome}</h1>
-          {c.telefone && <a className="cliente-tel" href={`tel:${c.telefone.replace(/[^\d+]/g, '')}`}><Icone nome="telefone" /><span>{c.telefone}</span></a>}
+          <TelefoneCliente telefone={c.telefone} nome={nome} />
         </div>
         <button className="btn-texto" onClick={() => abrir({ tipo: 'editar-cliente', id: c.id })}>Editar</button>
       </div>

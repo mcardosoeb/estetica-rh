@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Resultados (só no computador), despesas e dados (planilhas e cópia de segurança).
+ * Resultados (só no computador) e dados (planilhas e cópia de segurança).
  * Rodam na demonstração, que recomeça antes de cada teste.
  */
 
@@ -9,13 +9,6 @@ test.beforeEach(async ({ page, baseURL }) => {
   const r = await page.request.post('/api/demo/reiniciar', { data: { tipo: 'comum' }, headers: { origin: baseURL ?? '' } });
   expect(r.ok()).toBeTruthy();
 });
-
-/** "R$ 1.234" ou "R$ 1.234,50" em centavos. */
-function centavos(texto: string | null): number {
-  const limpo = (texto ?? '').replace(/[^\d,-]/g, '');
-  const [inteiro, frac = '0'] = limpo.split(',');
-  return Number(inteiro) * 100 + Number(frac.padEnd(2, '0').slice(0, 2));
-}
 
 test('Resultados só aparece no menu do computador', async ({ page }, info) => {
   await page.goto('/');
@@ -25,7 +18,7 @@ test('Resultados só aparece no menu do computador', async ({ page }, info) => {
   else await expect(link).toBeHidden();
 });
 
-test('Resultados do mês: números, gráfico com tabela e dica, despesa que muda o lucro', async ({ page }, info) => {
+test('Resultados do mês: números, gráfico com tabela e dica, sem despesas', async ({ page }, info) => {
   test.skip(info.project.name !== 'computador', 'Resultados é tela de computador');
   const erros: string[] = [];
   page.on('pageerror', e => erros.push(e.message));
@@ -36,7 +29,8 @@ test('Resultados do mês: números, gráfico com tabela e dica, despesa que muda
   await expect(page).toHaveURL(/\/resultados$/);
   const kpis = page.locator('.kpis');
   await expect(kpis.getByText('Recebido', { exact: true })).toBeVisible();
-  await expect(kpis.getByText('Lucro', { exact: true })).toBeVisible();
+  await expect(kpis.getByText('Ganho por hora', { exact: true })).toBeVisible();
+  await expect(page.getByText(/despesa|lucro/i)).toHaveCount(0);
 
   // cada gráfico tem um título que responde a uma pergunta e a mesma informação em tabela
   const ganho = page.locator('.figura').first();
@@ -50,21 +44,6 @@ test('Resultados do mês: números, gráfico com tabela e dica, despesa que muda
   await expect(ganho.locator('table')).toBeVisible();
   await ganho.getByRole('button', { name: 'Ver gráfico' }).click();
   await expect(ganho.locator('.barra-linha').first()).toBeVisible();
-
-  // lançar uma despesa baixa o lucro no mesmo valor; apagar devolve
-  const lucro = kpis.locator('.kpi').filter({ hasText: 'Lucro' }).locator('.kpi-valor');
-  const antes = centavos(await lucro.textContent());
-  const despesas = page.locator('#despesas');
-  await despesas.getByLabel('Descrição').fill('Toalhas novas');
-  await despesas.getByLabel('Valor').fill('123,45');
-  await despesas.getByRole('button', { name: 'Lançar' }).click();
-  await expect(despesas.locator('.despesa-item').filter({ hasText: 'Toalhas novas' })).toBeVisible();
-  await expect.poll(async () => centavos(await lucro.textContent())).toBe(antes - 12345);
-
-  await despesas.getByRole('button', { name: 'Apagar Toalhas novas' }).click();
-  await despesas.getByRole('group', { name: 'Apagar Toalhas novas?' }).getByRole('button', { name: 'Apagar' }).click();
-  await expect(despesas.locator('.despesa-item').filter({ hasText: 'Toalhas novas' })).toHaveCount(0);
-  await expect.poll(async () => centavos(await lucro.textContent())).toBe(antes);
 
   // semana e período trocam o rótulo; o mês anterior não fica no futuro
   await page.getByRole('group', { name: 'Período' }).getByRole('button', { name: 'Semana' }).click();

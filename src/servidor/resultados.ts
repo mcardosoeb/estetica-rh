@@ -4,7 +4,7 @@
 import type { Intervalo } from '@/lib/horarios';
 import { montarResultados, periodo, type AtResultado, type DiaResultado, type ProcAt } from '@/lib/resultados';
 import { deLocal, isoDe, minutosNoDia, msDe, paraLocal, somarDias, type DataLocal } from '@/lib/tempo';
-import type { DespesaDTO, ModoPeriodo, ResultadosDTO } from '@/lib/tipos';
+import type { ModoPeriodo, ResultadosDTO } from '@/lib/tipos';
 import type { StatusAtendimento } from '@/lib/dia';
 import { expedienteDoDia, intervaloEntre, menorProcedimento } from './agenda';
 import type { Banco } from './banco';
@@ -88,16 +88,6 @@ function recebidoEntre(db: Banco, deMs: number, ateMs: number): number {
   return r.total;
 }
 
-export function despesasEntre(db: Banco, de: DataLocal, ate: DataLocal): DespesaDTO[] {
-  return db.prepare('SELECT id, data, descricao, valor FROM despesas WHERE data >= ? AND data <= ? ORDER BY data DESC, criado_em DESC')
-    .all(de, ate) as DespesaDTO[];
-}
-
-export function sugestoesDespesa(db: Banco): string[] {
-  return (db.prepare('SELECT descricao FROM despesas GROUP BY descricao ORDER BY MAX(data) DESC LIMIT 20').all() as { descricao: string }[])
-    .map(r => r.descricao);
-}
-
 export function resultados(db: Banco, agoraMs: number, pedido: { modo: ModoPeriodo; referencia: DataLocal | null; ate: DataLocal | null }): ResultadosDTO {
   const agora = paraLocal(agoraMs);
   const hoje = agora.data;
@@ -137,8 +127,6 @@ export function resultados(db: Banco, agoraMs: number, pedido: { modo: ModoPerio
     recebidoAnterior: recebidoEntre(db, antDeMs, antAteMs),
     feitosAnterior,
     anteriorTemDados,
-    despesas: despesasEntre(db, per.de, per.ate),
-    sugestoesDespesa: sugestoesDespesa(db),
     intervaloEntre: intervaloEntre(db),
     menorProcedimento: menorProcedimento(db),
   });

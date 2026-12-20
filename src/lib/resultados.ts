@@ -4,7 +4,6 @@
  *
  * Regras:
  * - Recebido: o que entrou no período, pela data do pagamento. A receber: atendimentos do período ainda não pagos.
- * - Lucro só existe com despesas lançadas no período. Sem despesas, o número é "recebido", não lucro.
  * - Ganho por hora: valor dos atendimentos finalizados dividido pelas horas atendendo, com o tempo real quando
  *   foi medido direito (senão, o tempo marcado). Uma combinação divide o valor pelo preço de cada procedimento
  *   e o tempo pelo tempo de cada um.
@@ -22,7 +21,7 @@ import {
 } from './tempo';
 import { listaE, plural, rotuloProcedimentos } from './texto';
 import type {
-  CelulaGradeDTO, DespesaDTO, GanhoProcedimentoDTO, GrupoPrevistoDTO, LinhaGradeDTO, ModoPeriodo, PeriodoDTO, ResultadosDTO,
+  CelulaGradeDTO, GanhoProcedimentoDTO, GrupoPrevistoDTO, LinhaGradeDTO, ModoPeriodo, PeriodoDTO, ResultadosDTO,
 } from './tipos';
 
 /** Abaixo disso, poucos atendimentos para conclusões gerais (média por hora, estimativa). */
@@ -390,8 +389,6 @@ export interface EntradaResultados {
   recebidoAnterior: number;
   feitosAnterior: number;
   anteriorTemDados: boolean;
-  despesas: DespesaDTO[];
-  sugestoesDespesa: string[];
   intervaloEntre: number;
   menorProcedimento: number;
 }
@@ -410,7 +407,6 @@ export function montarResultados(e: EntradaResultados): ResultadosDTO {
   const naoPagos = feitos.filter(a => !a.pago);
   const semFinalizar = e.dias.reduce((n, d) => n + d.atendimentos.filter(a =>
     (a.status === 'marcado' && a.fim <= d.limite) || (a.status === 'em_atendimento' && d.limite >= 1440)).length, 0);
-  const despesas = e.despesas.reduce((s, x) => s + x.valor, 0);
   const livre = tempos.reduce((s, t) => s + t.livre, 0);
   const valorEstimado = estimar(livre, ganho.mediaHora);
   return {
@@ -422,8 +418,6 @@ export function montarResultados(e: EntradaResultados): ResultadosDTO {
       recebidoAnterior: e.recebidoAnterior,
       aReceber: naoPagos.reduce((s, a) => s + valorDe(a), 0),
       aReceberQtd: naoPagos.length,
-      despesas,
-      lucro: e.despesas.length ? e.recebido - despesas : null,
     },
     atendimentos: { feitos: feitos.length, feitosAnterior: e.feitosAnterior, anteriorTemDados: e.anteriorTemDados },
     tempo: {
@@ -439,8 +433,6 @@ export function montarResultados(e: EntradaResultados): ResultadosDTO {
     estimativa: valorEstimado != null && ganho.mediaHora != null ? { livre, mediaHora: ganho.mediaHora, valor: valorEstimado } : null,
     perdas: resumoPerdas(tempos),
     previsto: previstoReal(ats),
-    despesas: e.despesas,
-    sugestoesDespesa: e.sugestoesDespesa,
   };
 }
 

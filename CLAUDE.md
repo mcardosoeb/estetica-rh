@@ -20,6 +20,14 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - Interface: `src/telas` (Hoje, Agenda, Clientes, Ajustes, Resultados), `src/folhas` (painéis: Marcar, Finalizar, detalhe), `src/componentes`.
   Leituras via `useDados` (`src/cliente/api.ts`): memória compartilhada + cópia no aparelho para ficar sem internet;
   o servidor manda `X-Mundo` e o cache de demo e real fica separado. Mudanças via `useApp().mudar` (exige conexão).
+- Agenda (`src/telas/Agenda.tsx`): Dia (linha do tempo), Semana em grade como no Google Agenda (`src/componentes/GradeSemana.tsx`,
+  regras em `src/lib/grade.ts`) e Mês (`GradeMes.tsx`, `/api/mes`). Ela usa muito o Google Agenda (faz Medicina): manter o jeito dele.
+  Passar o dedo para o lado (ou as setas do teclado) troca dia/semana/mês (`src/cliente/gestos.ts`); em Hoje, mostra os dias vizinhos.
+  Livres em destaque (fundo ciano e "Marcar"); compromissos do Google listrados com o título.
+- Densidade (pedido do dono, 20/12): barras fixas baixas no celular, linha do tempo com meio dia ou mais na tela (`pxPorMinuto`,
+  horários de no mínimo 30 px numa linha só), e no computador (mouse) tudo mais compacto e ícones menores. Na tela larga o menu e o
+  painel de Hoje se escondem na seta e voltam nos três pontinhos (preferência no aparelho).
+- Telefone da cliente abre a conversa no WhatsApp (`linkWhatsApp` em `src/lib/texto.ts`, link wa.me com 55; sem número válido, liga).
 - Duração sugerida (`src/lib/duracao.ts`): tempo salvo > mediana dos últimos 5 reais (3+) > tempo médio. Mais rápida: lembra sozinho (visível no Finalizar). Mais lenta: pergunta.
 - Google Agenda (`src/servidor/google/`): OAuth próprio com PKCE (`oauth.ts`; login pede só `openid email`, conectar pede
   `calendar.calendarlist.readonly` + `calendar.events.owned`), cliente HTTP sem bibliotecas (`api.ts`), fila de gravações com
@@ -32,12 +40,12 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   Testes: `tests/google.test.ts` contra `tests/google-falso.ts`. Guia das credenciais (modo Pessoal): `docs/google-agenda.md`.
 - Resultados (`/resultados`, regras em `src/lib/resultados.ts`, consulta em `src/servidor/resultados.ts`): só no computador
   (aba aparece com `(min-width: 1000px) and (hover: hover) and (pointer: fine)`; tablet deitado continua tablet).
-  Recebido pela data do pagamento; período em andamento comparado com o anterior cortado no mesmo ponto; lucro só com
-  despesas lançadas; horário livre = mesma regra dos horários livres da agenda, só o que já passou (vãos menores que o
+  Recebido pela data do pagamento; período em andamento comparado com o anterior cortado no mesmo ponto; sem despesas
+  nem lucro (decisão do dono, 20/12: o app registra atendimentos e ganhos); horário livre = mesma regra dos horários livres da agenda, só o que já passou (vãos menores que o
   menor procedimento não contam); falta/cancelamento: minutos vazios contam como perdidos (não como livres), valor perdido
   só se metade do horário ficou vazio; estimativa = horas livres × média por hora (mínimo 5 atendimentos), arredondada.
   Gráficos em `src/componentes/Graficos.tsx`: título é a conclusão, dica no toque/teclado, "Ver em tabela" em todos.
-- Despesas (`src/servidor/despesas.ts`, lançadas em Resultados). Dados (`src/servidor/dados.ts`, Ajustes): planilhas CSV
+- Dados (`src/servidor/dados.ts`, Ajustes): planilhas CSV
   para Excel (BOM, `;`, proteção contra fórmula), cópia de segurança (`db.backup`) e restaurar só nos dados reais
   (confere integridade, versão e mundo; guarda uma cópia do banco anterior ao lado; zera o syncToken do Google).
 - Nome do app = nome da estética, "Rafaela Holsbach Estética" (decisão do dono, 19/12), em `src/lib/config.ts`: `APP.nome`,
@@ -52,5 +60,5 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - Toda entrada da API passa por zod (`src/servidor/validacao.ts`); mudanças exigem mesma origem.
 - O repositório é público: nada de e-mails, credenciais ou dados reais em commits.
 - Nada pago e nenhuma publicação no Railway sem autorização do dono.
-- Fora do escopo: WhatsApp, lembretes, agendamento pela cliente, anamnese, fotos, estoque, pacotes, notas fiscais, equipe, IA, voz.
+- Fora do escopo: despesas, mensagens automáticas no WhatsApp (só o link para abrir a conversa), lembretes, agendamento pela cliente, anamnese, fotos, estoque, pacotes, notas fiscais, equipe, IA, voz.
 - Texto de interface curto e direto ("Marcar", "Finalizar", "Faltou"); nada de "em breve".

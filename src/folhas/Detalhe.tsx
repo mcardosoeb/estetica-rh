@@ -1,6 +1,7 @@
 'use client';
 /** Um atendimento: Iniciar, Remarcar, Faltou, Cancelar; depois de feito, pagamento e horários. */
 import Link from 'next/link';
+import { TelefoneCliente } from '@/componentes/Telefone';
 import { useState } from 'react';
 import { useAcoes, type RespostaAtendimento } from '@/cliente/acoes';
 import { pedir, useDados } from '@/cliente/api';
@@ -147,7 +148,10 @@ export function FolhaDetalhe({ id }: { id: string }) {
           </>
         )}
       </div>
-      <Link className="link-btn" href={`/clientes/${a.clienteId}`} onClick={fechar}>Ver {primeiroNome(a.cliente)}</Link>
+      <div className="detalhe-cliente">
+        <TelefoneCliente telefone={a.telefone} nome={primeiroNome(a.cliente)} />
+        <Link className="link-btn" href={`/clientes/${a.clienteId}`} onClick={fechar}>Ver {primeiroNome(a.cliente)}</Link>
+      </div>
     </Folha>
   );
 }

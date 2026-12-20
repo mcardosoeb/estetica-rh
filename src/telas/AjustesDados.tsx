@@ -8,7 +8,6 @@ import { Icone } from '@/componentes/Icone';
 const PLANILHAS = [
   { tipo: 'atendimentos', nome: 'Atendimentos' },
   { tipo: 'clientes', nome: 'Clientes' },
-  { tipo: 'despesas', nome: 'Despesas' },
 ] as const;
 
 export function SecaoDados() {
@@ -38,7 +37,7 @@ export function SecaoDados() {
 
       <h3 className="secao-subtitulo">Cópia de segurança</h3>
       <p className="secao-texto">
-        Um arquivo com tudo: clientes, atendimentos, procedimentos, despesas e ajustes. Guarde de vez em quando num lugar fora
+        Um arquivo com tudo: clientes, atendimentos, procedimentos e ajustes. Guarde de vez em quando num lugar fora
         do aparelho, como o e-mail ou o Google Drive.
       </p>
       <a className="btn-secundario" href="/api/dados/copia" download onClick={baixar}>

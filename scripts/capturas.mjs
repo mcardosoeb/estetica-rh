@@ -71,12 +71,17 @@ for (const [nome, viewport] of Object.entries(TAMANHOS)) {
   await folha.getByRole('button', { name: 'Fechar' }).click();
 
   await pagina.goto(`${BASE}/agenda`);
+  const verPor = pagina.getByRole('group', { name: 'Ver por' });
+  await verPor.getByRole('button', { name: 'Dia' }).click();
   await pagina.locator('.tl').waitFor();
   await foto('7-agenda-dia');
-  await pagina.getByRole('button', { name: 'Semana' }).click();
-  await pagina.locator('.semana-dia').first().waitFor();
+  await verPor.getByRole('button', { name: 'Semana' }).click();
+  await pagina.locator('.gs-col').first().waitFor();
   await foto('8-agenda-semana');
-  await pagina.getByRole('button', { name: 'Dia' }).click();
+  await verPor.getByRole('button', { name: 'Mês' }).click();
+  await pagina.locator('.gm-dia').first().waitFor();
+  await foto('8b-agenda-mes');
+  await verPor.getByRole('button', { name: 'Semana' }).click();
 
   await pagina.goto(`${BASE}/clientes`);
   await pagina.locator('.lista-clientes').waitFor();
@@ -98,8 +103,6 @@ for (const [nome, viewport] of Object.entries(TAMANHOS)) {
     await foto('13-resultados');
     await rolarAte('.estimativa');
     await foto('14-resultados-estimativa');
-    await rolarAte('#despesas');
-    await foto('15-resultados-despesas');
   }
 
   await contexto.close();

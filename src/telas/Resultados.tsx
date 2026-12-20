@@ -1,6 +1,6 @@
 'use client';
 /**
- * Resultados: a tela do computador. Quanto entrou, quanto falta receber, lucro (com despesas), o que rende mais
+ * Resultados: a tela do computador. Quanto entrou, quanto falta receber, o que rende mais
  * por hora, onde sobra horário, o que se perde com faltas e cancelamentos e o que costuma passar do horário.
  * Cada bloco tem um título que já diz a conclusão.
  */
@@ -17,7 +17,6 @@ import type { ModoPeriodo, ResultadosDTO } from '@/lib/tipos';
 import { Carregando, ErroTela } from '@/componentes/Estados';
 import { Barras, Figura, GradeLivre } from '@/componentes/Graficos';
 import { Icone } from '@/componentes/Icone';
-import { SecaoDespesas } from './Despesas';
 
 interface Filtro {
   modo: ModoPeriodo;
@@ -126,7 +125,6 @@ function Conteudo({ r }: { r: ResultadosDTO }) {
   const d = r.dinheiro;
   const ant = p.anterior.rotulo;
   const temAnterior = r.atendimentos.anteriorTemDados;
-  const rotuloCurto = p.modo === 'mes' ? p.rotulo.toLowerCase() : p.rotulo;
 
   if (p.futuro) {
     return <p className="res-nota">Esse período ainda não começou. Escolha um período que já passou.</p>;
@@ -150,19 +148,11 @@ function Conteudo({ r }: { r: ResultadosDTO }) {
           <dd className="kpi-valor">{reais(d.aReceber)}</dd>
           <dd className="kpi-sub">{d.aReceberQtd ? `${d.aReceberQtd} ${plural(d.aReceberQtd, 'atendimento', 'atendimentos')} deste período` : 'Tudo recebido'}</dd>
         </div>
-        {d.lucro != null ? (
-          <div className="kpi">
-            <dt>Lucro</dt>
-            <dd className="kpi-valor">{reais(d.lucro)}</dd>
-            <dd className="kpi-sub">Recebido menos {reais(d.despesas)} de despesas</dd>
-          </div>
-        ) : (
-          <div className="kpi">
-            <dt>Despesas</dt>
-            <dd className="kpi-valor apagado">Nenhuma</dd>
-            <dd className="kpi-sub">Sem despesas lançadas, não dá para falar em lucro. <a className="link-btn" href="#despesas">Lançar despesas</a></dd>
-          </div>
-        )}
+        <div className="kpi">
+          <dt>Ganho por hora</dt>
+          <dd className="kpi-valor">{r.ganho.mediaHora != null ? reaisInteiros(r.ganho.mediaHora) : '—'}</dd>
+          <dd className="kpi-sub">Média dos atendimentos finalizados</dd>
+        </div>
         <div className="kpi">
           <dt>Atendimentos</dt>
           <dd className="kpi-valor">{r.atendimentos.feitos}</dd>
@@ -195,13 +185,6 @@ function Conteudo({ r }: { r: ResultadosDTO }) {
         <Previsto r={r} />
       </div>
 
-      <SecaoDespesas
-        despesas={r.despesas}
-        total={d.despesas}
-        sugestoes={r.sugestoesDespesa}
-        padraoData={p.emAndamento ? p.ateContado : p.ate}
-        rotuloPeriodo={rotuloCurto}
-      />
     </>
   );
 }

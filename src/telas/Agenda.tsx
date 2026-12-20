@@ -1,9 +1,11 @@
 'use client';
 /**
- * Agenda: dia (linha do tempo) e semana (lista por dia, sem espremer sete colunas no celular).
+ * Agenda: dia (linha do tempo), semana (grade como no Google Agenda) e mês.
+ * Passar o dedo para o lado (ou as setas do teclado) vai para o próximo dia, semana ou mês.
  */
 import { useState } from 'react';
 import { useDados } from '@/cliente/api';
+import { useDeslizar } from '@/cliente/gestos';
 import { usePreferencia } from '@/cliente/preferencias';
 import { useAgora, useApp } from '@/cliente/app';
 import { rascunhoVazio } from '@/cliente/rascunho';
@@ -11,48 +13,80 @@ import { pxPorMinuto, useLargura } from '@/cliente/telas';
 import { reais } from '@/lib/dinheiro';
 import { lerDia } from '@/lib/dia';
 import { totalLivre } from '@/lib/horarios';
-import { diaEMes, diasEntre, duracaoTexto, hh, inicioSemana, nomeDoDia, paraLocal, rotuloDia, somarDias } from '@/lib/tempo';
+import { diaCurto, diaEMes, duracaoTexto, hh, inicioSemana, nomeDoDia, nomeDoMes, paraLocal, partesData, somarDias } from '@/lib/tempo';
 import { plural } from '@/lib/texto';
-import type { AtendimentoDTO, DiaDTO, SemanaDTO } from '@/lib/tipos';
+import type { AtendimentoDTO, DiaDTO, MesDTO, SemanaDTO } from '@/lib/tipos';
 import { AvisoSemInternet, Carregando, ErroTela } from '@/componentes/Estados';
+import { GradeMes } from '@/componentes/GradeMes';
+import { GradeSemana } from '@/componentes/GradeSemana';
 import { Icone } from '@/componentes/Icone';
 import { LinhaDoTempo } from '@/componentes/LinhaDoTempo';
 
-type Modo = 'dia' | 'semana';
-const MODOS: readonly Modo[] = ['dia', 'semana'];
+type Modo = 'dia' | 'semana' | 'mes';
+const MODOS: readonly Modo[] = ['dia', 'semana', 'mes'];
+const NOMES: Record<Modo, string> = { dia: 'Dia', semana: 'Semana', mes: 'Mês' };
+
+/** Mesmo dia no mês ao lado (31 de janeiro + 1 mês = 28 de fevereiro). */
+export function somarMeses(data: string, n: number): string {
+  const [a, m, d] = partesData(data);
+  const total = a * 12 + (m - 1) + n;
+  const ano = Math.floor(total / 12), mes = (total % 12) + 1;
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return `${ano}-${String(mes).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`;
+}
 
 export function TelaAgenda() {
   const { estado } = useApp();
   const agora = useAgora();
   const hoje = paraLocal(agora).data;
-  const [modo, trocarModo] = usePreferencia<Modo>('agenda-modo', 'dia', MODOS);
+  const [modo, trocarModo] = usePreferencia<Modo>('agenda-modo', 'semana', MODOS);
   const [data, setData] = useState<string | null>(null);
+  const [direcao, setDirecao] = useState<'' | 'esq' | 'dir'>('');
   const atual = data ?? hoje;
-  const passo = modo === 'dia' ? 1 : 7;
   const seg = inicioSemana(atual);
   const dom = somarDias(seg, 6);
+  const [, mesN] = partesData(atual);
   const titulo = modo === 'dia'
     ? nomeDoDia(atual)
+    : modo === 'mes' ? `${nomeDoMes(mesN).replace(/^./, c => c.toUpperCase())} de ${atual.slice(0, 4)}`
     : seg.slice(5, 7) === dom.slice(5, 7) ? `${diaEMes(seg).replace(/ de .*/, '')} a ${diaEMes(dom)}` : `${diaEMes(seg)} a ${diaEMes(dom)}`;
-  const ehAtual = modo === 'dia' ? atual === hoje : seg === inicioSemana(hoje);
+  const abrev = (d: string) => nomeDoMes(partesData(d)[1]).slice(0, 3);
+  const num = (d: string) => partesData(d)[2];
+  const tituloCurto = modo === 'dia'
+    ? `${diaCurto(atual)}, ${num(atual)} ${abrev(atual)}`
+    : modo === 'mes' ? `${nomeDoMes(mesN).replace(/^./, c => c.toUpperCase())} ${atual.slice(0, 4)}`
+    : abrev(seg) === abrev(dom) ? `${num(seg)} a ${num(dom)} ${abrev(dom)}` : `${num(seg)} ${abrev(seg)} a ${num(dom)} ${abrev(dom)}`;
+  const ehAtual = modo === 'dia' ? atual === hoje : modo === 'semana' ? seg === inicioSemana(hoje) : atual.slice(0, 7) === hoje.slice(0, 7);
+  const ir = (n: number) => {
+    setDirecao(n > 0 ? 'esq' : 'dir');
+    setData(modo === 'dia' ? somarDias(atual, n) : modo === 'semana' ? somarDias(atual, 7 * n) : somarMeses(atual, n));
+  };
+  const area = useDeslizar<HTMLDivElement>(() => ir(-1), () => ir(1));
+  const rotulos = modo === 'dia' ? ['Dia anterior', 'Próximo dia'] : modo === 'semana' ? ['Semana anterior', 'Próxima semana'] : ['Mês anterior', 'Próximo mês'];
+  const abrirDia = (d: string) => { setDirecao(''); setData(d); trocarModo('dia'); };
 
   return (
-    <div className="agenda">
+    <div className="agenda" ref={area}>
       <div className="agenda-topo">
-        <div className="alternar" role="group" aria-label="Ver por">
-          <button className={modo === 'dia' ? 'ligado' : ''} aria-pressed={modo === 'dia'} onClick={() => trocarModo('dia')}>Dia</button>
-          <button className={modo === 'semana' ? 'ligado' : ''} aria-pressed={modo === 'semana'} onClick={() => trocarModo('semana')}>Semana</button>
+        <div className="agenda-nav">
+          <button className="icon-btn" onClick={() => ir(-1)} aria-label={rotulos[0]}><Icone nome="voltar" /></button>
+          <button className="icon-btn" onClick={() => ir(1)} aria-label={rotulos[1]}><Icone nome="avancar" /></button>
+          <h1 className="agenda-titulo" aria-label={titulo}><span className="t-longo" aria-hidden="true">{titulo}</span><span className="t-curto" aria-hidden="true">{tituloCurto}</span></h1>
+          {!ehAtual && <button className="btn-texto" onClick={() => { setDirecao(''); setData(null); }}>Hoje</button>}
         </div>
-        <div className="navegar">
-          <button className="icon-btn" onClick={() => setData(somarDias(atual, -passo))} aria-label={modo === 'dia' ? 'Dia anterior' : 'Semana anterior'}><Icone nome="voltar" /></button>
-          {!ehAtual && <button className="btn-texto" onClick={() => setData(null)}>Hoje</button>}
-          <button className="icon-btn" onClick={() => setData(somarDias(atual, passo))} aria-label={modo === 'dia' ? 'Próximo dia' : 'Próxima semana'}><Icone nome="avancar" /></button>
+        <div className="alternar" role="group" aria-label="Ver por">
+          {MODOS.map(m => (
+            <button key={m} className={modo === m ? 'ligado' : ''} aria-pressed={modo === m} onClick={() => { setDirecao(''); trocarModo(m); }}>{NOMES[m]}</button>
+          ))}
         </div>
       </div>
-      <h1 className="agenda-titulo">{titulo}</h1>
-      {estado && (modo === 'dia'
-        ? <AgendaDia data={atual} hoje={hoje} agoraMs={agora} />
-        : <AgendaSemana inicio={seg} hoje={hoje} agoraMs={agora} onDia={d => { setData(d); trocarModo('dia'); }} />)}
+      {estado && (
+        <div key={`${modo}:${modo === 'dia' ? atual : modo === 'semana' ? seg : atual.slice(0, 7)}`} className={`agenda-conteudo${direcao ? ` entra-${direcao}` : ''}`}>
+          {modo === 'dia' && <AgendaDia data={atual} hoje={hoje} agoraMs={agora} />}
+          {modo === 'semana' && <AgendaSemana inicio={seg} hoje={hoje} agoraMs={agora} onDia={abrirDia} />}
+          {modo === 'mes' && <AgendaMes referencia={atual} hoje={hoje} agoraMs={agora} onDia={abrirDia} />}
+        </div>
+      )}
     </div>
   );
 }
@@ -65,7 +99,7 @@ function useAbrirItens(data: string) {
   };
 }
 
-function AgendaDia({ data, hoje, agoraMs }: { data: string; hoje: string; agoraMs: number }) {
+export function AgendaDia({ data, hoje, agoraMs }: { data: string; hoje: string; agoraMs: number }) {
   const { abrir } = useApp();
   const { dados: dia, erro, doCache, quando, recarregar } = useDados<DiaDTO>(`/api/dia?data=${data}`);
   const largura = useLargura();
@@ -110,63 +144,34 @@ function resumoDia(dia: DiaDTO, total: number): string {
 
 function AgendaSemana({ inicio, hoje, agoraMs, onDia }: { inicio: string; hoje: string; agoraMs: number; onDia: (d: string) => void }) {
   const { abrir } = useApp();
+  const largura = useLargura();
   const { dados, erro, doCache, quando, recarregar } = useDados<SemanaDTO>(`/api/semana?inicio=${inicio}`);
   const abrirItem = useAbrirItens(inicio);
   if (!dados || dados.inicio !== inicio) return erro && !doCache ? <ErroTela erro={erro} onTentar={recarregar} /> : <Carregando />;
-  const agoraMin = paraLocal(agoraMs).min;
   return (
-    <div className="semana-rolagem">
-      {doCache && <AvisoSemInternet quando={quando} />}
-      <div className="semana">
-        {dados.dias.map(dia => {
-          const dif = diasEntre(hoje, dia.data);
-          type Linha = { tipo: 'a'; a: AtendimentoDTO; ini: number } | { tipo: 'c'; id: string; titulo: string; ini: number; fim: number; c: DiaDTO['compromissos'][number] } | { tipo: 'l'; ini: number; fim: number };
-          const linhas: Linha[] = [
-            ...dia.atendimentos.filter(a => a.status !== 'cancelado').map(a => ({ tipo: 'a' as const, a, ini: a.inicio })),
-            ...dia.compromissos.filter(c => !c.livre).map(c => ({ tipo: 'c' as const, id: c.id, titulo: c.titulo, ini: c.inicio, fim: c.fim, c })),
-            ...(dif >= 0 ? dia.livres.filter(([s, e]) => e - s >= 15 && (dif > 0 || e > agoraMin)).map(([s, e]) => ({ tipo: 'l' as const, ini: s, fim: e })) : []),
-          ].sort((x, y) => x.ini - y.ini);
-          const total = dia.atendimentos.filter(a => a.status !== 'cancelado' && a.status !== 'faltou').length;
-          // dias que já passaram ficam só no resumo; tocar abre o dia inteiro
-          const fechado = dif < 0;
-          return (
-            <section key={dia.data} className={`semana-dia${dif === 0 ? ' dia-hoje' : ''}${dif < 0 ? ' passado' : ''}`} aria-label={nomeDoDia(dia.data)}>
-              <button className="semana-cab" onClick={() => onDia(dia.data)}>
-                <span className="semana-nome">{rotuloDia(dia.data, hoje)}{dif === 0 || dif === 1 ? `, ${dia.data.slice(8)}` : ''}</span>
-                <span className="semana-sub">{dia.especial ?? (!dia.expediente ? 'Folga' : resumoDia(dia, total))}</span>
-              </button>
-              {!fechado && linhas.length === 0 && dia.expediente && <p className="semana-vazio">Nada marcado.</p>}
-              {!fechado && (
-              <ul className="semana-lista">
-                {linhas.map(l => {
-                  if (l.tipo === 'l') return (
-                    <li key={`l${l.ini}`}><button className="semana-item livre-item" onClick={() => abrirItem.livre(l.ini, l.fim, dia.data)} aria-label={`Livre das ${hh(l.ini)} às ${hh(l.fim)}. Marcar`}>
-                      <span className="semana-hora">{hh(l.ini)}</span><span className="semana-texto">Livre até {hh(l.fim)}, {duracaoTexto(l.fim - l.ini)}</span><span className="livre-mais pequeno"><Icone nome="mais" /></span>
-                    </button></li>
-                  );
-                  if (l.tipo === 'c') return (
-                    <li key={l.id}><button className="semana-item google-item" onClick={() => abrir({ tipo: 'compromisso', compromisso: l.c, data: dia.data })}>
-                      <span className="semana-hora">{hh(l.ini)}</span><span className="semana-texto"><span className="semana-quem">{l.titulo}</span><span className="semana-proc">Google, até {hh(l.fim)}</span></span>
-                    </button></li>
-                  );
-                  const a = l.a;
-                  const st = a.status === 'finalizado' ? 'feito' : a.status === 'faltou' ? 'faltou' : a.status === 'em_atendimento' ? 'atual' : 'marcado';
-                  return (
-                    <li key={a.id}><button className={`semana-item st-${st}`} onClick={() => abrirItem.atendimento(a)}>
-                      <span className="semana-hora">{hh(a.inicio)}</span>
-                      <span className="semana-texto"><span className="semana-quem">{a.cliente}</span><span className="semana-proc">{a.rotulo}, {a.fim - a.inicio} min</span></span>
-                      {a.status === 'faltou' && <span className="semana-selo">faltou</span>}
-                      {a.status === 'em_atendimento' && <span className="semana-selo selo-agora">agora</span>}
-                      {a.status === 'finalizado' && <span className="semana-check"><Icone nome="check" /></span>}
-                    </button></li>
-                  );
-                })}
-              </ul>
-              )}
-            </section>
-          );
-        })}
-      </div>
-    </div>
+    <>
+      {doCache && <div className="agenda-resumo"><AvisoSemInternet quando={quando} /></div>}
+      <GradeSemana
+        dias={dados.dias} hoje={hoje} agoraMin={paraLocal(agoraMs).min}
+        px={largura >= 1000 ? 1.2 : largura >= 600 ? 1.1 : 0.9}
+        onDia={onDia}
+        onAtendimento={abrirItem.atendimento}
+        onCompromisso={(c, data) => abrir({ tipo: 'compromisso', compromisso: c, data })}
+        onLivre={(d, s, e) => abrirItem.livre(s, e, d)}
+      />
+    </>
+  );
+}
+
+function AgendaMes({ referencia, hoje, agoraMs, onDia }: { referencia: string; hoje: string; agoraMs: number; onDia: (d: string) => void }) {
+  const largura = useLargura();
+  const ref = `${referencia.slice(0, 7)}-01`;
+  const { dados, erro, doCache, quando, recarregar } = useDados<MesDTO>(`/api/mes?ref=${ref}`);
+  if (!dados || dados.mes !== ref) return erro && !doCache ? <ErroTela erro={erro} onTentar={recarregar} /> : <Carregando />;
+  return (
+    <>
+      {doCache && <div className="agenda-resumo"><AvisoSemInternet quando={quando} /></div>}
+      <GradeMes mes={dados.mes} dias={dados.dias} hoje={hoje} agoraMin={paraLocal(agoraMs).min} maxItens={largura >= 1000 ? 4 : largura >= 600 ? 3 : 2} onDia={onDia} />
+    </>
   );
 }

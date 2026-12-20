@@ -40,6 +40,20 @@ export function limparNome(nome: string): string {
 }
 
 /** Mantém só dígitos e formata como telefone brasileiro quando possível. */
+/**
+ * Link direto para a conversa no WhatsApp (wa.me). Número brasileiro com DDD (10 ou 11 dígitos) ganha o 55;
+ * com 55 na frente (12 ou 13 dígitos) fica como está. Sem número que dê para usar: null.
+ */
+export function linkWhatsApp(tel: string | null | undefined): string | null {
+  if (!tel) return null;
+  let d = tel.replace(/\D/g, '');
+  // 0 de operadora antes do DDD ("044 99812-3456")
+  if ((d.length === 11 || d.length === 12) && d[0] === '0' && d[1] !== '0') d = d.slice(1);
+  if (d.length === 10 || d.length === 11) d = `55${d}`;
+  else if (!((d.length === 12 || d.length === 13) && d.startsWith('55'))) return null;
+  return `https://wa.me/${d}`;
+}
+
 export function formatarTelefone(tel: string): string {
   const d = tel.replace(/\D/g, '');
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;

@@ -5,9 +5,9 @@ import { parametros } from '@/servidor/parametros';
 import { APP } from '@/lib/config';
 import { paraLocal } from '@/lib/tempo';
 
-const TIPOS: TipoPlanilha[] = ['atendimentos', 'clientes', 'despesas'];
+const TIPOS: TipoPlanilha[] = ['atendimentos', 'clientes'];
 
-/** Planilha (CSV) para abrir no Excel ou no Google Planilhas: ?tipo=atendimentos|clientes|despesas */
+/** Planilha (CSV) para abrir no Excel ou no Google Planilhas: ?tipo=atendimentos|clientes */
 export async function GET(req: Request) {
   return rota(async () => {
     const ctx = await contexto();

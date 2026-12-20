@@ -27,6 +27,7 @@ export interface AtendimentoDTO {
   id: string;
   clienteId: string;
   cliente: string;
+  telefone: string | null;
   procedimentos: { id: string; nome: string }[];
   rotulo: string;
   chave: string;
@@ -80,6 +81,16 @@ export interface DiaDTO {
 }
 
 export interface SemanaDTO {
+  inicio: string;
+  hoje: string;
+  agora: number;
+  dias: DiaDTO[];
+}
+
+/** Mês em grade, como no Google Agenda: semanas inteiras (segunda a domingo) que cobrem o mês. */
+export interface MesDTO {
+  /** Primeiro dia do mês (AAAA-MM-01). */
+  mes: string;
   inicio: string;
   hoje: string;
   agora: number;
@@ -183,13 +194,6 @@ export interface PeriodoDTO {
   anterior: { de: string; ate: string; rotulo: string };
 }
 
-export interface DespesaDTO {
-  id: string;
-  data: string;
-  descricao: string;
-  valor: number;
-}
-
 export interface GanhoProcedimentoDTO {
   id: string;
   nome: string;
@@ -239,9 +243,6 @@ export interface ResultadosDTO {
     recebidoAnterior: number;
     aReceber: number;
     aReceberQtd: number;
-    despesas: number;
-    /** null quando não há despesas lançadas no período (aí não se fala em lucro). */
-    lucro: number | null;
   };
   atendimentos: { feitos: number; feitosAnterior: number; anteriorTemDados: boolean };
   tempo: {
@@ -274,7 +275,4 @@ export interface ResultadosDTO {
     minutos: number;
   };
   previsto: { medidos: number; grupos: GrupoPrevistoDTO[] };
-  despesas: DespesaDTO[];
-  /** Descrições já usadas, para completar o campo. */
-  sugestoesDespesa: string[];
 }

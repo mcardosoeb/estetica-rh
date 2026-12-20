@@ -27,7 +27,8 @@ export function useComputador(): boolean {
 }
 
 export function pxPorMinuto(largura: number): number {
-  return largura >= 1000 ? 2.2 : largura >= 600 ? 2.6 : 2.0;
+  // escala mais baixa: pelo menos meio dia de trabalho cabe na tela de uma vez
+  return largura >= 1000 ? 1.3 : largura >= 600 ? 1.6 : 1.45;
 }
 
 /** Copia texto (com alternativa para navegadores antigos). */

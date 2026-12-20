@@ -121,7 +121,15 @@ const CLIENTES: Perfil[] = [
   { k: 'tania', nome: 'Tânia Lorenzon', usual: ['axila', 'buco'], cada: 99, ritmo: 1, led: true },
 ];
 
-const COMPROMISSOS = ['Dentista', 'Reunião na escola', 'Contador', 'Buscar material', 'Banco', 'Médico da mãe', 'Curso online'];
+/** Ela faz Medicina: aulas fixas toda semana (repetem no Google) e compromissos soltos da faculdade. */
+const AULAS: { dia: number; inicio: number; dur: number; titulo: string; quinzenal?: boolean }[] = [
+  { dia: 1, inicio: 7 * 60, dur: 100, titulo: 'Aula de Anatomia' },
+  { dia: 2, inicio: 18 * 60 + 30, dur: 180, titulo: 'Aula de Fisiologia' },
+  { dia: 3, inicio: 7 * 60, dur: 100, titulo: 'Aula de Anatomia' },
+  { dia: 4, inicio: 14 * 60, dur: 120, titulo: 'Prática no laboratório' },
+  { dia: 6, inicio: 14 * 60, dur: 240, titulo: 'Plantão no hospital', quinzenal: true },
+];
+const COMPROMISSOS = ['Prova de Bioquímica', 'Grupo de estudos', 'Seminário de Patologia', 'Reunião da liga acadêmica', 'Monitoria de Histologia', 'Dentista'];
 
 interface Ctx {
   db: Banco;
@@ -185,10 +193,21 @@ function inserir(ctx: Ctx, a: NovoAt): string {
   return id;
 }
 
-function compromisso(ctx: Ctx, data: DataLocal, inicio: number, duracao: number, titulo: string) {
+function compromisso(ctx: Ctx, data: DataLocal, inicio: number, duracao: number, titulo: string, recorrente = false) {
   ctx.db.prepare(`INSERT INTO eventos_google (google_id, etag, titulo, inicio, fim, dia_inteiro, livre, recorrente, origem, atualizado)
-    VALUES (?, NULL, ?, ?, ?, 0, 0, 0, 'demo', ?)`).run(`demo${ctx.r.hex().slice(0, 20)}`, titulo, isoDe(deLocal(data, inicio)), isoDe(deLocal(data, inicio + duracao)), isoDe(ctx.agoraMs));
+    VALUES (?, NULL, ?, ?, ?, 0, 0, ?, 'demo', ?)`).run(`demo${ctx.r.hex().slice(0, 20)}`, titulo, isoDe(deLocal(data, inicio)), isoDe(deLocal(data, inicio + duracao)), recorrente ? 1 : 0, isoDe(ctx.agoraMs));
   ocupar(ctx, data, inicio, inicio + duracao);
+}
+
+/** As aulas fixas da semana, sem passar por cima do que já está no dia. */
+function aulasDoDia(ctx: Ctx, data: DataLocal) {
+  const semana = Math.floor(Date.parse(`${data}T12:00:00Z`) / (7 * 86400000));
+  for (const a of AULAS) {
+    if (diaSemana(data) !== a.dia || (a.quinzenal && semana % 2 === 1)) continue;
+    const fim = a.inicio + a.dur;
+    if ((ctx.ocupado.get(data) ?? []).some(([s, e]) => s < fim && e > a.inicio)) continue;
+    compromisso(ctx, data, a.inicio, a.dur, a.titulo, true);
+  }
 }
 
 function pagamentoAleatorio(r: R): 'pix' | 'dinheiro' | 'cartao' | 'depois' {
@@ -336,7 +355,7 @@ const DEPOIS_LONGO: Passo[] = [
   { buraco: 45 },
   { k: 'mariana', procs: ['sobr'], dur: 20 },
   { buraco: 10 },
-  { google: 'Dentista', dur: 45 },
+  { google: 'Grupo de estudos', dur: 45 },
   { k: 'sabrina', procs: ['axila'], dur: 10 },
   { buraco: 15 },
   { k: 'carla', procs: ['limpeza'], dur: 70 },
@@ -349,7 +368,7 @@ const DEPOIS_MEDIO: Passo[] = [
   { k: 'ana', procs: ['buco', 'axila'], dur: 15 },
   { k: 'luana', procs: ['pisom'], dur: 40 },
   { buraco: 25 },
-  { google: 'Dentista', dur: 45 },
+  { google: 'Grupo de estudos', dur: 45 },
   { k: 'sabrina', procs: ['axila'], dur: 10 },
   { buraco: 15 },
   { k: 'simone', procs: ['sobr'], dur: 20 },
@@ -358,7 +377,7 @@ const DEPOIS_MEDIO: Passo[] = [
 const DEPOIS_CURTO: Passo[] = [
   { k: 'ana', procs: ['buco', 'axila'], dur: 15 },
   { buraco: 20 },
-  { google: 'Dentista', dur: 45 },
+  { google: 'Grupo de estudos', dur: 45 },
   { k: 'jessica', procs: ['buco'], dur: 5 },
 ];
 
@@ -518,15 +537,19 @@ export function gerarDemo(db: Banco, agoraRealMs: number, tipo: TipoDemo = 'comu
 
     // hoje primeiro (garante o desenho do dia), depois o histórico e o futuro
     montarHoje(ctx, tipo);
+    aulasDoDia(ctx, local.data);
     for (let d = -60; d <= 24; d++) {
       if (d === 0) continue;
       const data = somarDias(local.data, d);
       if (leds.has(data)) { preencherLed(ctx, data, null); continue; }
       const ocupacao = d < 0 ? 0.78 : d <= 3 ? 0.62 : d <= 10 ? 0.42 : 0.2;
-      // compromissos pessoais de vez em quando
-      if (r.chance(0.18) && EXPEDIENTE_PADRAO[diaSemana(data)]) {
+      // a faculdade: aulas fixas e, de vez em quando, uma prova ou grupo de estudos
+      aulasDoDia(ctx, data);
+      if (r.chance(0.22) && EXPEDIENTE_PADRAO[diaSemana(data)]) {
         const inicio = r.pick([9 * 60, 10 * 60 + 30, 14 * 60, 15 * 60 + 30, 16 * 60 + 30]);
-        if (diaSemana(data) !== 6 || inicio < 12 * 60) compromisso(ctx, data, inicio, r.pick([30, 45, 60, 90]), r.pick(COMPROMISSOS));
+        const dur = r.pick([45, 60, 90, 120]);
+        const livre = !(ctx.ocupado.get(data) ?? []).some(([s, e]) => s < inicio + dur && e > inicio);
+        if (livre && (diaSemana(data) !== 6 || inicio < 12 * 60)) compromisso(ctx, data, inicio, dur, r.pick(COMPROMISSOS));
       }
       preencherDia(ctx, data, ocupacao);
     }
@@ -561,25 +584,6 @@ export function gerarDemo(db: Banco, agoraRealMs: number, tipo: TipoDemo = 'comu
     if (esquecido) {
       db.prepare(`UPDATE atendimentos SET status = 'marcado', real_inicio = NULL, real_fim = NULL, medicao_valida = NULL,
         valor = NULL, pagamento = NULL, pago_em = NULL WHERE id = ?`).run(esquecido.id);
-    }
-
-    // despesas dos últimos dois meses
-    for (let m = 0; m < 3; m++) {
-      const base = somarDias(local.data, -m * 30);
-      const dia = (n: number) => { const d = somarDias(base, -n); return d <= local.data ? d : null; };
-      const itens: [number, string, number][] = [
-        [r.int(1, 4), 'Aluguel da sala', 95000],
-        [r.int(5, 12), 'Produtos e descartáveis', r.int(42, 72) * 1000],
-        [r.int(13, 20), 'Energia', r.int(19, 26) * 1000],
-        [r.int(14, 22), 'Internet e telefone', 11000],
-        [r.int(20, 28), 'Produtos e descartáveis', r.int(30, 55) * 1000],
-      ];
-      if (m === 1) itens.push([r.int(8, 15), 'Manutenção do aparelho de LED', 35000]);
-      for (const [n, desc, valor] of itens) {
-        const d = dia(n);
-        if (!d || d < somarDias(local.data, -60)) continue;
-        db.prepare('INSERT INTO despesas (id, data, descricao, valor, criado_em) VALUES (?, ?, ?, ?, ?)').run(r.hex(), d, desc, valor, isoDe(agoraMs));
-      }
     }
 
     gravarConfig(db, 'relogio_offset_ms', String(relogio.offsetMs));

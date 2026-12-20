@@ -31,12 +31,6 @@ export const esquemaProcedimento = z.object({
   ativo: z.boolean().optional(),
 });
 
-export const esquemaDespesa = z.object({
-  data: zData,
-  descricao: z.string().trim().min(1, 'Escreva o que foi a despesa.').max(80),
-  valor: z.number().int().min(1, 'Escreva o valor.').max(10_000_000),
-});
-
 export const esquemaNovoAtendimento = z.object({
   id: zId,
   clienteId: zId,

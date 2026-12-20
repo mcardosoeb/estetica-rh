@@ -86,11 +86,11 @@ interface AtLinha {
   real_inicio: string | null; real_fim: string | null; medicao_valida: number | null; preco: number; valor: number | null;
   pagamento: Pagamento | null; pago_em: string | null; duracao_sugerida: number | null; google_id: string | null;
   google_sync: SyncGoogle; google_erro: string | null; convertido: number; observacao: string | null;
-  cliente_nome: string; procs: string | null;
+  cliente_nome: string; cliente_telefone?: string | null; procs: string | null;
 }
 
 const SELECT_AT = `
-  SELECT a.*, c.nome AS cliente_nome,
+  SELECT a.*, c.nome AS cliente_nome, c.telefone AS cliente_telefone,
     (SELECT json_group_array(json_object('id', p.id, 'nome', p.nome)) FROM
        (SELECT ap.procedimento_id, ap.ordem FROM atendimento_procedimentos ap WHERE ap.atendimento_id = a.id ORDER BY ap.ordem) x
        JOIN procedimentos p ON p.id = x.procedimento_id) AS procs
@@ -103,6 +103,7 @@ function paraDTO(l: AtLinha, data?: DataLocal): AtendimentoDTO {
     id: l.id,
     clienteId: l.cliente_id,
     cliente: l.cliente_nome,
+    telefone: l.cliente_telefone ?? null,
     procedimentos,
     rotulo: rotuloProcedimentos(procedimentos.map(p => p.nome)),
     chave: l.chave,

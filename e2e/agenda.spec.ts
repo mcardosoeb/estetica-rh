@@ -111,26 +111,78 @@ test('pendentes: receber um pagamento antigo e finalizar o que ficou para trás'
 
 const TELAS = ['/', '/agenda', '/clientes', '/ajustes', '/ajustes/procedimentos'];
 
-test('as telas abrem sem erros, sem rolagem para o lado e com alvos de toque grandes', async ({ page }) => {
+test('as telas abrem sem erros, sem rolagem para o lado e com alvos de toque do tamanho certo', async ({ page }, info) => {
   const erros: string[] = [];
   page.on('pageerror', e => erros.push(e.message));
   page.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
+  // toque: botões de pelo menos 40 px e horários da linha do tempo de 30 px (a tela é mais densa a pedido do dono);
+  // computador (mouse): mais compacto, ícones menores
+  const toque = info.project.use.hasTouch === true;
+  const minimo = toque ? 40 : 28;
   for (const url of TELAS) {
     await page.goto(url);
     await expect(page.locator('.estado-tela[role="status"]')).toHaveCount(0, { timeout: 10_000 });
     const largura = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(largura[0], `rolagem para o lado em ${url}`).toBeLessThanOrEqual(largura[1]);
-    const pequenos = await page.evaluate(() => {
-      const alvos = document.querySelectorAll<HTMLElement>('.aba, .marcar, .btn-primario, .btn-secundario, .chip, .icon-btn, .escolha, .pagamento, .pendentes-btn, .livre, .doca-livre');
-      return [...alvos]
-        .filter(el => el.offsetParent !== null)
-        .map(el => ({ texto: el.textContent?.trim().slice(0, 30), altura: el.getBoundingClientRect().height }))
-        .filter(x => x.altura < 44);
-    });
-    expect(pequenos, `alvos menores que 44 px em ${url}`).toEqual([]);
+    const pequenos = await page.evaluate(([min]) => {
+      const alvos = document.querySelectorAll<HTMLElement>('.aba, .marcar, .btn-primario, .btn-secundario, .chip, .icon-btn, .escolha, .pagamento, .doca-livre');
+      // links de texto e horários da linha do tempo: mais baixos, mas ainda fáceis de acertar
+      const livres = document.querySelectorAll<HTMLElement>('.tl .livre, .tl button.ev, .pendentes-btn');
+      const medir = (el: HTMLElement, m: number) => ({ texto: el.textContent?.trim().slice(0, 30), altura: el.getBoundingClientRect().height, m });
+      return [
+        ...[...alvos].filter(el => el.offsetParent !== null).map(el => medir(el, min)),
+        ...[...livres].filter(el => el.offsetParent !== null).map(el => medir(el, 29)),
+      ].filter(x => x.altura < x.m);
+    }, [minimo]);
+    expect(pequenos, `alvos pequenos demais em ${url}`).toEqual([]);
   }
   expect(erros).toEqual([]);
 });
+
+test('Hoje mostra pelo menos meio dia de trabalho de uma vez', async ({ page }) => {
+  await abrirHoje(page);
+  // altura visível da linha do tempo, em minutos (pela posição das horas cheias)
+  const minutosVisiveis = await page.evaluate(() => {
+    const rol = document.querySelector<HTMLElement>('.tl-rolagem')!;
+    const horas = [...document.querySelectorAll<HTMLElement>('.hora')].map(h => ({ y: h.offsetTop, min: parseInt(h.textContent ?? '0', 10) * 60 }));
+    const pxPorMin = (horas[horas.length - 1].y - horas[0].y) / (horas[horas.length - 1].min - horas[0].min);
+    return rol.clientHeight / pxPorMin;
+  });
+  expect(minutosVisiveis).toBeGreaterThanOrEqual(4 * 60);
+});
+
+test('passar o dedo ou as setas levam ao dia seguinte e voltam', async ({ page }, info) => {
+  await abrirHoje(page);
+  const titulo = page.locator('.cabeca-dia .data').first();
+  const hoje = await titulo.textContent();
+  await page.getByRole('button', { name: 'Próximo dia' }).first().click();
+  await expect(titulo).not.toHaveText(hoje!);
+  await expect(page.getByRole('button', { name: 'Hoje', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Hoje', exact: true }).click();
+  await expect(titulo).toHaveText(hoje!);
+  if (info.project.use.hasTouch) {
+    await deslizar(page, '.tl-rolagem', -1);
+    await expect(titulo).not.toHaveText(hoje!);
+    await deslizar(page, '.tl-rolagem', 1);
+    await expect(titulo).toHaveText(hoje!);
+  } else {
+    await page.keyboard.press('ArrowRight');
+    await expect(titulo).not.toHaveText(hoje!);
+    await page.keyboard.press('ArrowLeft');
+    await expect(titulo).toHaveText(hoje!);
+  }
+});
+
+/** Dedo para o lado: -1 puxa para a esquerda (próximo), 1 para a direita (anterior). */
+async function deslizar(page: Page, seletor: string, lado: -1 | 1) {
+  await page.locator(seletor).first().evaluate((el, lado) => {
+    const r = el.getBoundingClientRect();
+    const y = r.top + r.height / 2, x0 = r.left + r.width / 2, x1 = x0 + lado * 160;
+    const toque = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches: [toque(x0)], changedTouches: [toque(x0)], bubbles: true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [toque(x1)], bubbles: true }));
+  }, lado);
+}
 
 test('sem internet, mostra a última agenda salva e avisa', async ({ page }) => {
   await abrirHoje(page);
@@ -141,12 +193,59 @@ test('sem internet, mostra a última agenda salva e avisa', async ({ page }) => 
   await expect(page.locator('.tl .ev.atend .ev-nome').first()).toHaveText(primeiro!);
 });
 
-test('a semana não espreme sete colunas', async ({ page }) => {
+test('semana em grade como no Google Agenda: sete dias, compromissos da faculdade e livres para marcar', async ({ page }, info) => {
   await page.goto('/agenda');
-  await page.getByRole('button', { name: 'Semana' }).click();
-  const dias = page.locator('.semana-dia');
-  await expect(dias).toHaveCount(7);
-  const larguras = await dias.evaluateAll(els => els.map(el => el.getBoundingClientRect().width));
-  for (const w of larguras) expect(w).toBeGreaterThanOrEqual(280);
-  await page.getByRole('button', { name: 'Dia' }).click();
+  await page.getByRole('group', { name: 'Ver por' }).getByRole('button', { name: 'Semana' }).click();
+  await expect(page.locator('.gs-col')).toHaveCount(7);
+  await expect(page.locator('.gs-dia.hoje')).toHaveCount(1);
+  // compromissos do Google (a demonstração tem aulas da faculdade) aparecem com o título
+  await expect(page.locator('.gs-google').first()).toBeVisible();
+  const semana = await page.locator('.agenda-titulo').getAttribute('aria-label');
+  // trocar de semana: setas no computador, dedo no celular e tablet
+  if (info.project.use.hasTouch) await deslizar(page, '.gs-rolagem', -1);
+  else await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.agenda-titulo')).not.toHaveAttribute('aria-label', semana!);
+  // um horário livre leva direto ao Marcar, já no dia e na hora
+  const livre = page.locator('.gs-livre').first();
+  await livre.scrollIntoViewIfNeeded();
+  await livre.click();
+  await expect(page.locator('.folha')).toBeVisible();
+  await expect(page.locator('.folha-contexto')).toBeVisible();
+});
+
+test('mês em grade: tocar num dia abre o dia', async ({ page }) => {
+  await page.goto('/agenda');
+  await page.getByRole('group', { name: 'Ver por' }).getByRole('button', { name: 'Mês' }).click();
+  await expect(page.locator('.gm-dia').first()).toBeVisible();
+  expect(await page.locator('.gm-dia').count()).toBeGreaterThanOrEqual(28);
+  await expect(page.locator('.gm-dia.hoje')).toHaveCount(1);
+  await page.locator('.gm-dia.hoje').click();
+  await expect(page.getByRole('group', { name: 'Ver por' }).getByRole('button', { name: 'Dia' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.tl')).toBeVisible();
+});
+
+test('o telefone da cliente abre a conversa no WhatsApp', async ({ page }) => {
+  const { clientes } = await (await page.request.get('/api/clientes?todas=1')).json() as { clientes: { id: string; telefone: string | null }[] };
+  const comTelefone = clientes.find(c => c.telefone)!;
+  await page.goto(`/clientes/${comTelefone.id}`);
+  const tel = page.locator('.cliente-tel').first();
+  await expect(tel).toHaveAttribute('href', /^https:\/\/wa\.me\/55\d{10,11}$/);
+  await expect(tel).toHaveAttribute('target', '_blank');
+});
+
+test('na tela larga, o menu e o painel do lado se escondem na seta e voltam nos três pontinhos', async ({ page }, info) => {
+  test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'só na tela larga');
+  await abrirHoje(page);
+  await page.getByRole('button', { name: 'Esconder o menu' }).click();
+  await expect(page.locator('nav.abas')).toBeHidden();
+  await expect(page.locator('.marcar-topo')).toBeVisible();
+  await page.getByRole('button', { name: 'Esconder este painel' }).click();
+  await expect(page.locator('.doca')).toBeHidden();
+  // continua assim ao voltar
+  await page.reload();
+  await expect(page.locator('nav.abas')).toBeHidden();
+  await page.getByRole('button', { name: 'Mostrar o menu' }).click();
+  await expect(page.locator('nav.abas')).toBeVisible();
+  await page.getByRole('button', { name: 'Mostrar o painel do lado' }).click();
+  await expect(page.locator('.doca')).toBeVisible();
 });

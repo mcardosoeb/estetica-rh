@@ -9,7 +9,6 @@ import { criarAtendimento, criarCliente, faltou, finalizar, iniciar, receber, sa
 import { bancoEmMemoria, type Banco } from '@/servidor/banco';
 import { novoId } from '@/servidor/ids';
 import { resultados } from '@/servidor/resultados';
-import { salvarDespesa } from '@/servidor/despesas';
 
 const h = (hora: number, min = 0) => hora * 60 + min;
 const EXP = { abre: h(9), fecha: h(18), almoco: [h(12), h(13)] as [number, number] };
@@ -264,24 +263,18 @@ describe('resultados do banco', () => {
     return criarAtendimento(db, 'demo', { id: novoId(), clienteId: carla, procedimentos: [limpeza], data, inicio, duracao: 60, forcar: true }, em(data, h(8))).atendimento!.id;
   }
 
-  it('recebido pela data do pagamento, a receber do período e lucro só com despesas', () => {
+  it('recebido pela data do pagamento, a receber do período (sem despesas: o app registra ganhos)', () => {
     fazer('2026-11-10', h(9), 60, 'depois'); // de novembro, paga em dezembro
     const nov = db.prepare('SELECT id FROM atendimentos').get() as { id: string };
     receber(db, nov.id, 'pix', em('2026-12-02', h(10)));
     fazer(DIA, h(9), 60);
     fazer(DIA, h(10), 55, 'depois');
     const agora = em(DIA, h(15));
-    let r = resultados(db, agora, { modo: 'mes', referencia: null, ate: null });
-    expect(r.dinheiro).toMatchObject({ recebido: 36000, aReceber: 18000, aReceberQtd: 1, despesas: 0, lucro: null });
+    const r = resultados(db, agora, { modo: 'mes', referencia: null, ate: null });
+    expect(r.dinheiro).toMatchObject({ recebido: 36000, aReceber: 18000, aReceberQtd: 1, });
+    expect(r.dinheiro).not.toHaveProperty('lucro');
     expect(r.atendimentos.feitos).toBe(2);
     expect(r.poucosDados).toBe(true);
-
-    salvarDespesa(db, { data: '2026-12-05', descricao: 'Aluguel da sala', valor: 95000 }, agora);
-    salvarDespesa(db, { data: '2026-11-05', descricao: 'Aluguel da sala', valor: 95000 }, agora);
-    r = resultados(db, agora, { modo: 'mes', referencia: null, ate: null });
-    expect(r.dinheiro).toMatchObject({ despesas: 95000, lucro: 36000 - 95000 });
-    expect(r.despesas).toHaveLength(1);
-    expect(r.sugestoesDespesa).toEqual(['Aluguel da sala']);
   });
 
   it('compara com o mesmo pedaço do mês anterior, até a mesma hora', () => {

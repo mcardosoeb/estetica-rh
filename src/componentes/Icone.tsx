@@ -9,6 +9,8 @@ const CAMINHOS = {
   busca: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></>,
   copiar: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
   telefone: <path d="M6.6 4h2.6l1.4 4-2 1.3a10.5 10.5 0 0 0 6.1 6.1l1.3-2 4 1.4v2.6A2 2 0 0 1 18 19.5 15.5 15.5 0 0 1 4.5 6 2 2 0 0 1 6.6 4z" />,
+  conversa: <><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.4 18.5z" /><path d="M9.2 9.3c.2 2.4 2.6 4.8 5.3 5.4l1-1.2-1.6-.9-.7.7a4.2 4.2 0 0 1-2-2l.7-.7-.8-1.7z" /></>,
+  pontos: <><circle cx="12" cy="5.5" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="12" cy="18.5" r="1.3" /></>,
   nuvem: <><path d="M7 18h10a4 4 0 0 0 .6-8A5.5 5.5 0 0 0 7 8.5 4.75 4.75 0 0 0 7 18z" /><path d="M9.5 13.5l2 2 3.5-3.5" /></>,
   alerta: <><path d="M12 4l9 16H3L12 4z" /><path d="M12 10v4M12 17v.5" /></>,
   relogio: <><circle cx="12" cy="12" r="8" /><path d="M12 8v4.5l3 2" /></>,

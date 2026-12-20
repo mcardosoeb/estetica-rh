@@ -77,6 +77,7 @@ const MIGRACOES_MUNDO: string[] = [
     tempo INTEGER NOT NULL,
     PRIMARY KEY (atendimento_id, procedimento_id)
   );
+  -- despesas: não é mais usada (o app registra atendimentos e ganhos, 20/12); fica para não quebrar bancos antigos.
   CREATE TABLE despesas (
     id TEXT PRIMARY KEY,
     data TEXT NOT NULL,

@@ -1,6 +1,12 @@
 'use client';
-/** Hoje: a linha do tempo é a tela; o "agora" fica na doca, no alcance do polegar. */
-import { useMemo } from 'react';
+/**
+ * Hoje: a linha do tempo é a tela; o "agora" fica na doca, no alcance do polegar.
+ * Passar o dedo para o lado mostra os dias vizinhos. No computador, o painel do lado se esconde na seta
+ * e volta nos três pontinhos.
+ */
+import { useMemo, useState } from 'react';
+import { useDeslizar } from '@/cliente/gestos';
+import { usePreferencia } from '@/cliente/preferencias';
 import { useAcoes } from '@/cliente/acoes';
 import { pedir, useDados } from '@/cliente/api';
 import { useAgora, useApp } from '@/cliente/app';
@@ -9,18 +15,58 @@ import { pxPorMinuto, useLargura } from '@/cliente/telas';
 import { reais } from '@/lib/dinheiro';
 import { lerDia, textoAtraso, textoResumo } from '@/lib/dia';
 import { totalLivre } from '@/lib/horarios';
-import { duracaoTexto, hh, minutosTexto, paraLocal } from '@/lib/tempo';
+import { duracaoTexto, hh, minutosTexto, nomeDoDia, paraLocal, rotuloDia, somarDias } from '@/lib/tempo';
 import { plural, primeiroNome } from '@/lib/texto';
 import type { AtendimentoDTO, DiaDTO } from '@/lib/tipos';
 import { Icone } from '@/componentes/Icone';
 import { LinhaDoTempo } from '@/componentes/LinhaDoTempo';
 import type { PendentesDTO } from '@/folhas/Pendentes';
 import { AvisoSemInternet, Carregando, ErroTela } from '@/componentes/Estados';
+import { AgendaDia } from './Agenda';
+
+const PAINEL = ['aberto', 'fechado'] as const;
 
 export function TelaHoje() {
+  const { estado } = useApp();
+  const agora = useAgora();
+  const hoje = paraLocal(agora).data;
+  const [desloc, setDesloc] = useState(0);
+  const [direcao, setDirecao] = useState<'' | 'esq' | 'dir'>('');
+  const ir = (n: number) => { setDirecao(n > 0 ? 'esq' : 'dir'); setDesloc(d => d + n); };
+  const area = useDeslizar<HTMLDivElement>(() => ir(-1), () => ir(1));
+  const data = somarDias(hoje, desloc);
+  return (
+    <div className="hoje-area" ref={area}>
+      {desloc === 0 ? <DiaDeHoje key="hoje" onIr={ir} direcao={direcao} /> : (
+        <div key={data} className={`hoje-outro${direcao ? ` entra-${direcao}` : ''}`}>
+          <div className="cabeca-dia">
+            <div className="cabeca-linha">
+              <NavDias onIr={ir} />
+              <h1 className="data">{rotuloDia(data, hoje) === 'Amanhã' || rotuloDia(data, hoje) === 'Ontem' ? `${rotuloDia(data, hoje)}, ${nomeDoDia(data).split(', ')[1]}` : nomeDoDia(data)}</h1>
+              <button className="btn-texto" onClick={() => { setDirecao(desloc > 0 ? 'dir' : 'esq'); setDesloc(0); }}>Hoje</button>
+            </div>
+          </div>
+          {estado && <AgendaDia data={data} hoje={hoje} agoraMs={agora} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NavDias({ onIr }: { onIr: (n: number) => void }) {
+  return (
+    <span className="nav-dias">
+      <button className="icon-btn" onClick={() => onIr(-1)} aria-label="Dia anterior"><Icone nome="voltar" /></button>
+      <button className="icon-btn" onClick={() => onIr(1)} aria-label="Próximo dia"><Icone nome="avancar" /></button>
+    </span>
+  );
+}
+
+function DiaDeHoje({ onIr, direcao }: { onIr: (n: number) => void; direcao: '' | 'esq' | 'dir' }) {
   const { estado, abrir, setRascunho } = useApp();
   const agora = useAgora();
   const local = paraLocal(agora);
+  const [painel, trocarPainel] = usePreferencia('hoje-painel', 'aberto', PAINEL);
   const { dados: dia, erro, doCache, quando, recarregar } = useDados<DiaDTO>(estado ? `/api/dia?data=${local.data}` : null);
   const { dados: pendentes } = useDados<PendentesDTO>(estado ? '/api/pendentes' : null);
   const largura = useLargura();
@@ -41,9 +87,17 @@ export function TelaHoje() {
   };
 
   return (
-    <div className="hoje">
+    <div className={`hoje${painel === 'fechado' ? ' sem-painel' : ''}${direcao ? ` entra-${direcao}` : ''}`}>
       <div className="cabeca-dia">
-        <h1 className="data">{dia.nome}</h1>
+        <div className="cabeca-linha">
+          <NavDias onIr={onIr} />
+          <h1 className="data">{dia.nome}</h1>
+          {painel === 'fechado' && (
+            <button className="icon-btn so-largo mostrar-painel" onClick={() => trocarPainel('aberto')} aria-label="Mostrar o painel do lado" title="Mostrar o painel">
+              <Icone nome="pontos" />
+            </button>
+          )}
+        </div>
         {dia.especial && <p className="especial">{dia.especial}{dia.expediente ? `, ${hh(dia.expediente.abre)} às ${hh(dia.expediente.fecha)}` : ''}</p>}
         {dia.diaInteiro.length > 0 && <p className="dia-inteiro">Dia todo no Google: {dia.diaInteiro.map(d => d.titulo).join(', ')}</p>}
         {leitura && <p className="resumo">{textoResumo(leitura, livreRestante)}</p>}
@@ -75,7 +129,7 @@ export function TelaHoje() {
         />
       )}
       {leitura && (
-        <Doca leitura={leitura} agoraMin={local.min} livres={livresAgora} livreRestante={livreRestante}
+        <Doca onEsconder={() => trocarPainel('fechado')} leitura={leitura} agoraMin={local.min} livres={livresAgora} livreRestante={livreRestante}
           onFinalizar={id => abrir({ tipo: 'finalizar', id })} onIniciar={a => void acoes.iniciar(a)} onAbrir={abrirAtendimento} onLivre={marcarNoEspaco} />
       )}
     </div>
@@ -106,7 +160,8 @@ function textoPendentes(p: PendentesDTO): string {
   return `Pendentes: ${partes.join(', ')}`;
 }
 
-function Doca({ leitura, agoraMin, livres, livreRestante, onFinalizar, onIniciar, onAbrir, onLivre }: {
+function Doca({ onEsconder, leitura, agoraMin, livres, livreRestante, onFinalizar, onIniciar, onAbrir, onLivre }: {
+  onEsconder: () => void;
   leitura: ReturnType<typeof lerDia<AtendimentoDTO>>;
   agoraMin: number;
   livres: [number, number][];
@@ -119,6 +174,9 @@ function Doca({ leitura, agoraMin, livres, livreRestante, onFinalizar, onIniciar
   const { atual, proxima } = leitura;
   return (
     <section className="doca" aria-label="Agora">
+      <button className="icon-btn so-largo esconder-painel" onClick={onEsconder} aria-label="Esconder este painel" title="Esconder o painel">
+        <Icone nome="avancar" />
+      </button>
       {atual ? (
         <AgoraEmAtendimento a={atual} agoraMin={agoraMin} onFinalizar={() => onFinalizar(atual.id)} onAbrir={() => onAbrir(atual)} />
       ) : proxima ? (

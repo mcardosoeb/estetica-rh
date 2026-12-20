@@ -3,7 +3,7 @@
  */
 import { APP } from '@/lib/config';
 import { inicioSemana, isoDe, paraLocal, somarDias, type DataLocal } from '@/lib/tempo';
-import type { AtendimentoDTO, DiaLivreDTO, EstadoDTO, SemanaDTO } from '@/lib/tipos';
+import type { AtendimentoDTO, DiaLivreDTO, DiaDTO, EstadoDTO, MesDTO, SemanaDTO } from '@/lib/tipos';
 import {
   cancelar, corrigirHorarios, criarAtendimento, desfazerMarcacao, editarObservacao, ErroAgenda, faltou, finalizar, iniciar,
   previaFim, receber, remarcar, restaurar, type Conflito, type Foto,
@@ -46,6 +46,17 @@ export function semana(ctx: Contexto, inicio?: DataLocal | null): SemanaDTO {
   const hoje = paraLocal(ctx.agora).data;
   const seg = inicioSemana(inicio ?? hoje);
   return { inicio: seg, hoje, agora: ctx.agora, dias: Array.from({ length: 7 }, (_, i) => montarDia(ctx.db, somarDias(seg, i), ctx.agora)) };
+}
+
+export function mes(ctx: Contexto, ref?: DataLocal | null): MesDTO {
+  const hoje = paraLocal(ctx.agora).data;
+  const primeiro = `${(ref ?? hoje).slice(0, 7)}-01`;
+  const inicio = inicioSemana(primeiro);
+  const ultimo = somarDias(`${somarDias(primeiro, 32).slice(0, 7)}-01`, -1);
+  const fim = somarDias(inicioSemana(ultimo), 6);
+  const dias: DiaDTO[] = [];
+  for (let d = inicio; d <= fim; d = somarDias(d, 1)) dias.push(montarDia(ctx.db, d, ctx.agora));
+  return { mes: primeiro, inicio, hoje, agora: ctx.agora, dias };
 }
 
 export function horarios(ctx: Contexto, o: { dias?: number; ignorar?: string | null; aPartir?: DataLocal | null; data?: DataLocal | null }): { dias: DiaLivreDTO[] } {

@@ -47,9 +47,7 @@ describe('planilhas', () => {
     expect(linhas[0]).toBe('Data;Início;Fim;Cliente;Procedimentos;Situação;Início real;Fim real;Preço (R$);Valor cobrado (R$);Pagamento;Pago em;Observação');
     expect(linhas[1]).toBe(`15/12/2026;09:00;10:00;"'=HIPERLINK(""x"")";Limpeza de pele;Finalizado;09:00;09:55;180,00;160,00;Pix;15/12/2026 09:55;`);
     expect(dados.planilha(db, 'clientes')).toContain("'=HIPERLINK");
-    const despesas = dados.planilha(db, 'despesas');
-    expect(despesas.startsWith('\uFEFF')).toBe(true); // BOM: o Excel abre os acentos certo
-    expect(despesas.trim()).toBe('Data;Descrição;Valor (R$)');
+    expect(dados.planilha(db, 'clientes').startsWith('\uFEFF')).toBe(true); // BOM: o Excel abre os acentos certo
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capitalizarNome, fraseDoPagamento, listaE, listaOu, nomeCurto, rotuloProcedimentos } from '@/lib/texto';
+import { capitalizarNome, fraseDoPagamento, linkWhatsApp, listaE, listaOu, nomeCurto, rotuloProcedimentos } from '@/lib/texto';
 import { centavosDeTexto, reais } from '@/lib/dinheiro';
 
 describe('textos', () => {
@@ -35,5 +35,19 @@ describe('dinheiro em centavos', () => {
     expect(centavosDeTexto('R$ 1.234,50')).toBe(123450);
     expect(centavosDeTexto('abc')).toBeNull();
     expect(centavosDeTexto('')).toBeNull();
+  });
+});
+
+describe('linkWhatsApp', () => {
+  it('abre a conversa direto, com o 55 do Brasil', () => {
+    expect(linkWhatsApp('(44) 99812-3456')).toBe('https://wa.me/5544998123456');
+    expect(linkWhatsApp('44 3642-1234')).toBe('https://wa.me/554436421234');
+    expect(linkWhatsApp('+55 44 99812-3456')).toBe('https://wa.me/5544998123456');
+    expect(linkWhatsApp('044 99812-3456')).toBe('https://wa.me/5544998123456');
+  });
+  it('sem número que sirva, não há link', () => {
+    expect(linkWhatsApp(null)).toBeNull();
+    expect(linkWhatsApp('99812-3456')).toBeNull();
+    expect(linkWhatsApp('ligar na recepção')).toBeNull();
   });
 });
