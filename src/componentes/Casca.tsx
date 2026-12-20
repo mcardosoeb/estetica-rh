@@ -9,6 +9,7 @@ import { AvisoFlutuante } from './AvisoFlutuante';
 import { Folhas } from './Folhas';
 import { Icone, type NomeIcone } from './Icone';
 import { Logo } from './Logo';
+import { Notificacoes } from './Notificacoes';
 import { TelaEntrar } from '@/telas/Entrar';
 
 function Aba({ href, rotulo, icone, atual, classe = '' }: { href: string; rotulo: string; icone: NomeIcone; atual: boolean; classe?: string }) {
@@ -55,6 +56,7 @@ export function Casca({ children }: { children: React.ReactNode }) {
             </Link>
           )}
           {!online && <span className="selo-offline">Sem internet</span>}
+          {estado && <Notificacoes />}
           <Link href="/ajustes" className={`icon-btn${area === 'ajustes' ? ' atual' : ''}`} aria-label="Ajustes"><Icone nome="ajustes" /></Link>
         </div>
       </header>

@@ -6,7 +6,7 @@
 import { APP } from '@/lib/config';
 import { todosInicios } from '@/lib/horarios';
 import { diasEntre, fraseDia, isoDe, msDe, paraLocal, rotuloDia, somarDias, type DataLocal } from '@/lib/tempo';
-import { limparNome, capitalizarNome } from '@/lib/texto';
+import { capitalizarNome, limparNome, rotuloProcedimentos } from '@/lib/texto';
 import type { z } from 'zod';
 import { criarAtendimento, criarCliente, ErroAgenda } from './acoes';
 import { livresDe, listarProcedimentos } from './agenda';
@@ -173,15 +173,20 @@ export function agendarPublico(db: Banco, mundo: Mundo, agoraMs: number, e: z.in
 }
 
 /** Marcados pelo link que ela ainda não viu (aparecem em Hoje). */
-export interface NovoPeloLinkDTO { id: string; cliente: string; data: DataLocal; inicio: number; rotulo: string }
+export interface NovoPeloLinkDTO { id: string; cliente: string; data: DataLocal; inicio: number; rotulo: string; procedimentos: string; marcadoEm: string }
 
 export function novosPeloLink(db: Banco, agoraMs: number): NovoPeloLinkDTO[] {
   const hoje = paraLocal(agoraMs).data;
-  const linhas = db.prepare(`SELECT a.id, c.nome AS cliente, a.inicio FROM atendimentos a JOIN clientes c ON c.id = a.cliente_id
-    WHERE a.origem = 'link' AND a.visto = 0 AND a.status != 'cancelado' ORDER BY a.criado_em DESC LIMIT 20`).all() as { id: string; cliente: string; inicio: string }[];
+  const linhas = db.prepare(`SELECT a.id, c.nome AS cliente, a.inicio, a.criado_em,
+      (SELECT group_concat(p.nome, '|') FROM atendimento_procedimentos ap JOIN procedimentos p ON p.id = ap.procedimento_id WHERE ap.atendimento_id = a.id ORDER BY ap.ordem) AS procs
+    FROM atendimentos a JOIN clientes c ON c.id = a.cliente_id
+    WHERE a.origem = 'link' AND a.visto = 0 AND a.status != 'cancelado' ORDER BY a.criado_em DESC LIMIT 20`).all() as { id: string; cliente: string; inicio: string; criado_em: string; procs: string | null }[];
   return linhas.map(l => {
     const t = paraLocal(msDe(l.inicio));
-    return { id: l.id, cliente: l.cliente, data: t.data, inicio: Math.round(t.min), rotulo: rotuloDia(t.data, hoje) };
+    return {
+      id: l.id, cliente: l.cliente, data: t.data, inicio: Math.round(t.min), rotulo: rotuloDia(t.data, hoje),
+      procedimentos: rotuloProcedimentos((l.procs ?? '').split('|').filter(Boolean)), marcadoEm: l.criado_em,
+    };
   });
 }
 

@@ -12,7 +12,7 @@ export type EstadoApp = EstadoDTO & {
   tipoDemo: 'comum' | 'led' | null;
   demoAberta: boolean;
   /** Horários marcados pelas clientes no link que ela ainda não viu. */
-  novosLink?: { id: string; cliente: string; data: string; inicio: number; rotulo: string }[];
+  novosLink?: { id: string; cliente: string; data: string; inicio: number; rotulo: string; procedimentos: string; marcadoEm: string }[];
 };
 
 export interface AcaoAviso {

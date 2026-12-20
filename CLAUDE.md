@@ -63,7 +63,7 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   `/agendar/demo` (demonstração, só com DEMO_ABERTA), em `src/telas/AgendarPublico.tsx`, fora do layout do app (`src/app/(app)` tem o
   layout com login). API sem login em `/api/publico/[mundo]/` (pagina, horarios, agendar), regras em `src/servidor/publico.ts`:
   só procedimentos e horários livres (de 15 em 15, com antecedência mínima e até N dias), nunca dados de clientes. Entra direto
-  na agenda (e no Google), `origem='link'` e `visto=0` (aparece em Hoje até ela ver). Cliente achada pelo WhatsApp (dígitos sem 55/0);
+  na agenda (e no Google), `origem='link'` e `visto=0`: aparece no sino de notificações do topo (`Notificacoes.tsx`, decisão do dono 20/12) até ela abrir o card ou marcar como visto. Cliente achada pelo WhatsApp (dígitos sem 55/0);
   proteções: campo escondido, limite por endereço e no máximo 3 futuros por telefone. Ajustes > Agendamento pela cliente
   (`AjustesLink.tsx`, `/api/link`): ligar (real começa fechado, demo aberto), antecedência, prazo, procedimentos ocultos, WhatsApp e endereço.
 - Nome do app = nome da estética, "Rafaela Holsbach Estética" (decisão do dono, 19/12), em `src/lib/config.ts`: `APP.nome`,
