@@ -37,6 +37,8 @@ export interface Rascunho {
   googleId: string | null;
   googleTitulo: string | null;
   lembrar: boolean;
+  /** Agendar o retorno: o atalho do topo é o procedimento de agora, não "como sempre". */
+  retorno?: boolean;
   /** id do atendimento, criado no aparelho (repetir o pedido não duplica). */
   idNovo: string;
   criadoEm: number;
@@ -72,17 +74,16 @@ export function rascunhoVazio(parcial: Partial<Rascunho> = {}): Rascunho {
 }
 
 /**
- * Retorno: um novo horário para a mesma cliente e os mesmos procedimentos (continuidade do tratamento).
- * Começa na escolha do horário; sem os procedimentos (apagados), começa na escolha do procedimento.
+ * Retorno: um novo horário para a mesma cliente (continuidade do tratamento).
+ * Começa na escolha do procedimento (o retorno pode ser para outro), com o de agora como atalho no topo.
  */
 export function rascunhoRetorno(
-  a: { clienteId: string; cliente: string; procedimentos: { id: string }[] },
-  catalogo: { id: string; nome: string; preco: number; tempoMedio: number }[],
+  a: { clienteId: string; cliente: string; procedimentos: { id: string; nome: string }[]; rotulo: string; chave: string; inicio: number; fim: number; duracaoSugerida: number | null },
 ): Rascunho {
-  const porId = new Map(catalogo.map(p => [p.id, p]));
-  const procs = a.procedimentos.map(p => porId.get(p.id)).filter(p => p != null).map(p => ({ id: p.id, nome: p.nome, preco: p.preco, tempoMedio: p.tempoMedio }));
-  const todos = procs.length === a.procedimentos.length && procs.length > 0;
-  return rascunhoVazio({ clienteId: a.clienteId, clienteNome: a.cliente, procs: todos ? procs : [], passo: todos ? 'horario' : 'procedimento' });
+  const atalho: HabitualDTO | null = a.procedimentos.length
+    ? { chave: a.chave, procedimentos: a.procedimentos, rotulo: a.rotulo, minutos: a.duracaoSugerida ?? a.fim - a.inicio, motivo: 'O mesmo de agora.', fonte: 'normal' }
+    : null;
+  return rascunhoVazio({ clienteId: a.clienteId, clienteNome: a.cliente, habitual: atalho, retorno: true, passo: 'procedimento' });
 }
 
 /* ------------------------------------------------------------------ guardado no aparelho */

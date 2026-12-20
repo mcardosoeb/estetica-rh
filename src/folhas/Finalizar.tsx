@@ -14,7 +14,7 @@ import { lerDia } from '@/lib/dia';
 import type { AvaliacaoFim } from '@/lib/duracao';
 import { fraseDia, hh, paraLocal } from '@/lib/tempo';
 import { primeiroNome } from '@/lib/texto';
-import type { AtendimentoDTO, DiaDTO, Pagamento, ProcedimentoDTO } from '@/lib/tipos';
+import type { AtendimentoDTO, DiaDTO, Pagamento } from '@/lib/tipos';
 import { Folha } from '@/componentes/Folha';
 import { Carregando } from '@/componentes/Estados';
 import { CamposHorario } from './comum';
@@ -40,9 +40,8 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
   const [lembrar, setLembrar] = useState(true);
   const [atualizar, setAtualizar] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  // agendar o retorno: depois de finalizar, abre o Marcar com a mesma cliente e os mesmos procedimentos
+  // agendar o retorno: depois de finalizar, abre o Marcar com a mesma cliente, na escolha do procedimento
   const [retorno, setRetorno] = useState(false);
-  const { dados: catalogo } = useDados<{ procedimentos: ProcedimentoDTO[] }>('/api/procedimentos');
 
   const a = dados?.atendimento;
   const proxima = useMemo(() => {
@@ -75,7 +74,7 @@ export function FolhaFinalizar({ id, iniciarDepois }: { id: string; iniciarDepoi
     }, { proxima: proxima && proxima.id !== a.id ? proxima : null, iniciarDepois: depois });
     if (!ok) { setEnviando(false); return; }
     if (retorno) {
-      setRascunho(rascunhoRetorno(a, catalogo?.procedimentos ?? []));
+      setRascunho(rascunhoRetorno(a));
       abrir({ tipo: 'marcar' });
     }
   };

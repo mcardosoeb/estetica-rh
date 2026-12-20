@@ -313,7 +313,7 @@ test('cliente nova direto no Marcar, com nome e telefone', async ({ page }) => {
   expect(todas.clientes.some(c => c.nome === 'Bianca Teste Nova')).toBeTruthy();
 });
 
-test('ao finalizar, agendar o retorno abre o Marcar com a mesma cliente e o mesmo procedimento', async ({ page }) => {
+test('ao finalizar, agendar o retorno abre o Marcar na escolha do procedimento, com o de agora no topo', async ({ page }) => {
   await abrirHoje(page);
   const doca = page.locator('.doca');
   const nome = (await doca.locator('.doca-nome').first().textContent())!.split(' ')[0];
@@ -322,7 +322,10 @@ test('ao finalizar, agendar o retorno abre o Marcar com a mesma cliente e o mesm
   await folha.getByLabel(`Agendar o retorno de ${nome}`).check();
   await folha.getByRole('button', { name: 'Pix', exact: true }).click();
   await expect(page.locator('.aviso')).toContainText(`${nome} finalizada`);
-  // já no passo do horário: escolhe o dia e o primeiro horário
+  // começa no procedimento (o retorno pode ser para outro); o de agora vem como atalho
+  await expect(folha.locator('.folha-quem')).toContainText(nome);
+  await expect(folha.locator('.escolha.habitual')).toContainText('O mesmo de agora');
+  await folha.locator('.proc-principal').first().click();
   await folha.locator('.chips-dias .chip').filter({ hasNotText: 'Outro dia' }).first().click();
   await folha.locator('.horarios .horario').first().click();
   await folha.getByRole('button', { name: /^Marcar( mesmo assim)?$/ }).click();

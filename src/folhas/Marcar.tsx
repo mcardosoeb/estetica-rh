@@ -195,7 +195,7 @@ function PassoProcedimento({ r, set, titulo, passos, indice, voltar, fechar, rec
         <button className="escolha habitual" onClick={() => seguir(habitual.procedimentos.map(p => { const x = porId.get(p.id)!; return { id: x.id, nome: x.nome, preco: x.preco, tempoMedio: x.tempoMedio }; }))}>
           <span className="escolha-texto">
             <span className="escolha-titulo">{habitual.rotulo}</span>
-            <span className="escolha-sub">Como sempre. {habitual.motivo}</span>
+            <span className="escolha-sub">{r.retorno ? habitual.motivo : `Como sempre. ${habitual.motivo}`}</span>
           </span>
           <span className="escolha-lado">{minutosTexto(habitual.minutos)}</span>
         </button>
