@@ -1,6 +1,6 @@
 /**
  * Dados fictícios da demonstração, sempre relativos a "hoje":
- * ~25 clientes, 8 procedimentos, 60 dias de histórico, as próximas semanas e um dia de hoje
+ * ~60 clientes (metade só aparece no LED Day), 8 procedimentos, 60 dias de histórico, as próximas semanas e um dia de hoje
  * com atendimento encerrado, um em andamento, a próxima, espaços livres e compromissos.
  * Inclui os casos do diferencial: cliente que sempre leva mais tempo, cliente mais rápida
  * (o app lembrou), tempo salvo à mão e um LED Day.
@@ -93,6 +93,32 @@ const CLIENTES: Perfil[] = [
   { k: 'bianca', nome: 'Bianca Fritsch', usual: ['axila', 'buco'], cada: 99, ritmo: 1, led: true },
   { k: 'talita', nome: 'Talita Meurer', usual: ['pernas'], cada: 99, ritmo: 1, led: true },
   { k: 'elaine', nome: 'Elaine Sartori', usual: ['buco'], cada: 99, ritmo: 1, led: true },
+  { k: 'amanda', nome: 'Amanda Kunz', usual: ['axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'beatriz', nome: 'Beatriz Fiorentin', usual: ['buco'], cada: 99, ritmo: 1, led: true },
+  { k: 'carolina', nome: 'Carolina Wolff', usual: ['virilha', 'axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'diana', nome: 'Diana Petry', usual: ['axila', 'buco'], cada: 99, ritmo: 1, led: true },
+  { k: 'emanuele', nome: 'Emanuele Zago', usual: ['buco'], cada: 99, ritmo: 1, led: true },
+  { k: 'franciele', nome: 'Franciele Lunkes', usual: ['pernas'], cada: 99, ritmo: 1, led: true },
+  { k: 'giovana', nome: 'Giovana Rossetto', usual: ['axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'heloisa', nome: 'Heloísa Brandt', usual: ['virilha'], cada: 99, ritmo: 1, led: true },
+  { k: 'ingrid', nome: 'Ingrid Schuster', usual: ['buco', 'axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'jaqueline', nome: 'Jaqueline Dalmolin', usual: ['axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'karen', nome: 'Karen Hoffmann', usual: ['virilha', 'axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'larissa', nome: 'Larissa Pertile', usual: ['axila', 'buco'], cada: 99, ritmo: 1, led: true },
+  { k: 'michele', nome: 'Michele Konzen', usual: ['pernas'], cada: 99, ritmo: 1, led: true },
+  { k: 'nicole', nome: 'Nicole Bressan', usual: ['buco'], cada: 99, ritmo: 1, led: true },
+  { k: 'paula', nome: 'Paula Reichert', usual: ['axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'raquel', nome: 'Raquel Toniazzo', usual: ['virilha'], cada: 99, ritmo: 1, led: true },
+  { k: 'silvana', nome: 'Silvana Grando', usual: ['buco'], cada: 99, ritmo: 1, led: true },
+  { k: 'thais', nome: 'Thaís Kremer', usual: ['axila', 'buco'], cada: 99, ritmo: 1, led: true },
+  { k: 'valeria', nome: 'Valéria Lermen', usual: ['axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'viviane', nome: 'Viviane Tessaro', usual: ['virilha', 'axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'andressa', nome: 'Andressa Klein', usual: ['axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'cristiane', nome: 'Cristiane Dallagnol', usual: ['buco', 'axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'luciana', nome: 'Luciana Hammes', usual: ['axila'], cada: 99, ritmo: 1, led: true },
+  { k: 'monique', nome: 'Monique Baldissera', usual: ['virilha'], cada: 99, ritmo: 1, led: true },
+  { k: 'sandra', nome: 'Sandra Welter', usual: ['buco'], cada: 99, ritmo: 1, led: true },
+  { k: 'tania', nome: 'Tânia Lorenzon', usual: ['axila', 'buco'], cada: 99, ritmo: 1, led: true },
 ];
 
 const COMPROMISSOS = ['Dentista', 'Reunião na escola', 'Contador', 'Buscar material', 'Banco', 'Médico da mãe', 'Curso online'];
@@ -236,6 +262,18 @@ function preencherDia(ctx: Ctx, data: DataLocal, ocupacao: number) {
   }
 }
 
+/**
+ * LED Day traz muita gente diferente: não repete cliente no mesmo dia enquanto houver outra;
+ * se a lista acabar, volta só quem veio há mais tempo (nunca a mesma de pouco antes).
+ */
+function sortearDoDia(r: R, lista: Perfil[], usados: string[]): Perfil {
+  const evitar = new Set(usados.slice(-Math.max(1, lista.length - 8)));
+  const opcoes = lista.filter(c => !evitar.has(c.k));
+  const p = r.pick(opcoes.length ? opcoes : lista);
+  usados.push(p.k);
+  return p;
+}
+
 /** LED Day: muitas sessões curtas de 8h às 19h30. */
 function preencherLed(ctx: Ctx, data: DataLocal, ate: number | null) {
   const { r } = ctx;
@@ -245,11 +283,13 @@ function preencherLed(ctx: Ctx, data: DataLocal, ate: number | null) {
   const ledProcs: K[][] = [['buco'], ['axila'], ['virilha'], ['axila', 'buco'], ['virilha', 'axila'], ['pernas'], ['axila']];
   let t = abre;
   const passadoDia = data < ctx.hoje;
+  const candidatas = CLIENTES.filter(c => c.led || c.usual.some(u => ['buco', 'axila', 'virilha', 'pernas'].includes(u)));
+  const usados: string[] = [];
   while (t < fecha) {
     if (t >= almoco[0] && t < almoco[1]) { t = almoco[1]; continue; }
     if (ate != null && t >= ate) break;
     if (r.chance(0.08)) { t += 5; continue; }
-    const p = r.pick(CLIENTES.filter(c => c.led || c.usual.some(u => ['buco', 'axila', 'virilha', 'pernas'].includes(u))));
+    const p = sortearDoDia(r, candidatas, usados);
     const procs = p.led || r.chance(0.5) ? p.usual.filter(u => ['buco', 'axila', 'virilha', 'pernas'].includes(u)) : r.pick(ledProcs);
     const lista = (procs.length ? procs : ['axila']) as K[];
     const dur = arred5(lista.reduce((s, k) => s + proc(k).tempo, 0));
@@ -403,9 +443,10 @@ function preencherLedHoje(ctx: Ctx, N: number) {
   let t = abre;
   let atualFeito = false;
   let buracos = 0;
+  const usados: string[] = [];
   while (t < fecha) {
     if (t >= almoco[0] && t < almoco[1]) { t = almoco[1]; continue; }
-    const p = r.pick(lista);
+    const p = sortearDoDia(r, lista, usados);
     const procs = (p.led ? p.usual : r.pick(curtos)) as K[];
     const dur = arred5(procs.reduce((s, k) => s + proc(k).tempo, 0));
     if (t < almoco[1] && t + dur > almoco[0]) { t = almoco[1]; continue; }

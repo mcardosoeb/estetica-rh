@@ -103,11 +103,15 @@ export function textoResumo(l: LeituraDia, livreRestante: number, longo = false)
 /** Texto calmo de atraso. Nunca remarca nada sozinho. */
 export function textoAtraso(a: Atraso | null): string {
   if (!a) return '';
-  const nomes = a.afetados.map(x => x.nome);
+  const nomes = [...new Set(a.afetados.map(x => x.nome))];
   const por = Math.max(...a.afetados.map(x => x.por));
   const quem = primeiroNome(a.quem.cliente);
   const inicio = a.esperando
     ? `${quem} era às ${hh(a.quem.inicio)}. `
     : a.comecouDepois >= 5 ? `${quem} começou ${a.comecouDepois} min depois. ` : `${quem} deve passar do horário. `;
-  return inicio + (nomes.length === 1 ? `${nomes[0]} pode atrasar uns ${por} min.` : `${listaE(nomes)} podem atrasar uns ${por} min.`);
+  const quantas = a.afetados.length;
+  if (nomes.length === 1) return inicio + `${nomes[0]} pode atrasar uns ${por} min.`;
+  // num LED Day a fila pode ser longa: acima de 3, diz quantas em vez de uma lista de nomes
+  if (nomes.length > 3) return inicio + `As próximas ${quantas} clientes podem atrasar uns ${por} min.`;
+  return inicio + `${listaE(nomes)} podem atrasar uns ${por} min.`;
 }

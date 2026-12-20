@@ -46,7 +46,8 @@ export function TelaCliente({ id }: { id: string }) {
         <button className="btn-texto" onClick={() => abrir({ tipo: 'editar-cliente', id: c.id })}>Editar</button>
       </div>
       {c.observacao && <p className="cliente-nota">{c.observacao}</p>}
-      <button className="btn-primario largo-celular" onClick={marcar}>Marcar para {nome}</button>
+      {/* num bloco próprio: alinha com a coluna centralizada (um botão solto ficaria na margem da tela larga) */}
+      <div className="cliente-acao"><button className="btn-primario largo-celular" onClick={marcar}>Marcar para {nome}</button></div>
 
       <section className="secao">
         <h2 className="secao-titulo">Tempo de cada procedimento</h2>

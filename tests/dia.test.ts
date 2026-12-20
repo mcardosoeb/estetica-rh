@@ -28,6 +28,22 @@ describe('leitura do dia', () => {
     expect(l.total).toBe(6);
   });
 
+  it('atraso com muita gente: sem nomes repetidos e, acima de 3, diz quantas', () => {
+    const fila = [
+      at('e', 'Elaine Sartori', '14:05', '14:10', { status: 'em_atendimento', realInicio: h('14:10') }),
+      at('b1', 'Bianca Fritsch', '14:10', '14:25'),
+      at('r', 'Roberta Gomes', '14:25', '14:40'),
+      at('m1', 'Maria Bertoldi', '14:40', '14:55'),
+      at('m2', 'Maria Bertoldi', '14:55', '15:05'),
+      at('b2', 'Bianca Fritsch', '15:05', '15:20'),
+    ];
+    expect(textoAtraso(lerDia(fila, h('14:12')).atraso)).toBe('Elaine começou 5 min depois. Bianca, Roberta e Maria podem atrasar uns 5 min.');
+    const muitas = fila.concat(at('t', 'Talita Meurer', '15:20', '15:55'), at('h', 'Helena Vogt', '15:55', '16:05'));
+    expect(textoAtraso(lerDia(muitas, h('14:12')).atraso)).toBe('Elaine começou 5 min depois. As próximas 7 clientes podem atrasar uns 5 min.');
+    const poucas = fila.slice(0, 3).concat(at('b3', 'Bianca Fritsch', '14:40', '14:50'));
+    expect(textoAtraso(lerDia(poucas, h('14:12')).atraso)).toBe('Elaine começou 5 min depois. Bianca e Roberta podem atrasar uns 5 min.');
+  });
+
   it('resumo curto', () => {
     const l = lerDia(lista, h('14:12'));
     expect(textoResumo(l, 90)).toBe('2 de 6 finalizados, R$\u00a060 recebido, R$\u00a040 a receber, 1h30 livre');

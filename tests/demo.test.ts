@@ -64,12 +64,12 @@ describe('demonstração: o dia de hoje sempre tem o que mostrar', () => {
 });
 
 describe('demonstração: volume e histórico', () => {
-  const { db, hoje, agora } = gerar('2026-12-16', 14 * 60 + 5);
+  const { db, hoje } = gerar('2026-12-16', 14 * 60 + 5);
 
-  it('tem cerca de 25 clientes e 8 procedimentos', () => {
+  it('tem cerca de 60 clientes (metade só do LED Day) e 8 procedimentos', () => {
     const n = (db.prepare('SELECT COUNT(*) AS n FROM clientes').get() as { n: number }).n;
-    expect(n).toBeGreaterThanOrEqual(25);
-    expect(n).toBeLessThanOrEqual(35);
+    expect(n).toBeGreaterThanOrEqual(50);
+    expect(n).toBeLessThanOrEqual(65);
     expect((db.prepare('SELECT COUNT(*) AS n FROM procedimentos').get() as { n: number }).n).toBe(8);
   });
 
@@ -78,8 +78,10 @@ describe('demonstração: volume e histórico', () => {
     expect(paraLocal(Date.parse(r.de)).data <= somarDias(hoje, -55)).toBe(true);
     expect(paraLocal(Date.parse(r.ate)).data >= somarDias(hoje, 14)).toBe(true);
     expect(r.n).toBeGreaterThan(300);
-    const passadosMarcados = (db.prepare("SELECT COUNT(*) AS n FROM atendimentos WHERE status = 'marcado' AND fim <= ?").get(new Date(agora - 86400000).toISOString()) as { n: number }).n;
-    expect(passadosMarcados).toBe(0);
+    // antes de hoje, só fica sem finalizar o que ela "esqueceu" no último dia útil (aparece em Pendentes)
+    const passados = db.prepare("SELECT inicio FROM atendimentos WHERE status = 'marcado' AND fim <= ?").all(new Date(deLocal(hoje, 0)).toISOString()) as { inicio: string }[];
+    expect(passados.length).toBeLessThanOrEqual(1);
+    for (const p of passados) expect(paraLocal(Date.parse(p.inicio)).data).toBe(somarDias(hoje, -1));
   });
 
   it('tem faltas, cancelamentos, pagamentos pendentes e medições absurdas fora do aprendizado', () => {
@@ -124,6 +126,20 @@ describe('demonstração: LED Day', () => {
     expect(l.atual).not.toBeNull();
     expect(l.finalizados.length).toBeGreaterThan(10);
     expect(l.proxima).not.toBeNull();
+  });
+
+  it('a mesma cliente não volta no mesmo LED Day (no máximo uma repetição, longe da primeira)', () => {
+    for (const [data, min] of [['2026-12-16', 15 * 60], ['2026-12-16', 10 * 60], ['2026-12-17', 18 * 60]] as const) {
+      const { dia } = gerar(data, min, 'led');
+      const vezes = new Map<string, number[]>();
+      for (const a of dia.atendimentos) vezes.set(a.cliente, [...(vezes.get(a.cliente) ?? []), a.inicio]);
+      const repetidas = [...vezes.values()].filter(v => v.length > 1);
+      expect(repetidas.length, `${data} ${min}`).toBeLessThanOrEqual(Math.ceil(dia.atendimentos.length / 6));
+      for (const v of repetidas) {
+        expect(v.length).toBeLessThanOrEqual(2);
+        expect(Math.abs(v[1] - v[0]), `${data} ${min}`).toBeGreaterThanOrEqual(120);
+      }
+    }
   });
 
   it('usa horário simulado fora do LED Day', () => {
