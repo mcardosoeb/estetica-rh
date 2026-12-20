@@ -1,6 +1,6 @@
 'use client';
 /**
- * Folha (diálogo): embaixo no celular, na lateral no tablet e no computador.
+ * Folha (diálogo): janela no centro da tela. Com o teclado aberto, cabe na parte visível.
  * Foco vai para o título ao abrir, Esc fecha, o foco volta para quem abriu.
  */
 import { useEffect, useRef } from 'react';
@@ -21,6 +21,35 @@ interface Props {
 export function Folha({ titulo, onFechar, onVoltar, passos, passo = 0, classe, rodape, extraTopo, children }: Props) {
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const folhaRef = useRef<HTMLElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  // teclado aberto: a janela ocupa só a parte visível da tela e o campo em uso fica à vista
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const host = hostRef.current;
+    if (!vv || !host) return;
+    const ajustar = () => {
+      const coberto = window.innerHeight - vv.height > 80;
+      host.style.top = coberto ? `${vv.offsetTop}px` : '';
+      host.style.height = coberto ? `${vv.height}px` : '';
+      host.style.bottom = coberto ? 'auto' : '';
+      host.classList.toggle('com-teclado', coberto);
+      if (coberto) mostrarCampo();
+    };
+    const mostrarCampo = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && host.contains(el) && el.matches('input, textarea, select')) el.scrollIntoView({ block: 'nearest' });
+    };
+    const aoFocar = () => setTimeout(mostrarCampo, 300);
+    vv.addEventListener('resize', ajustar);
+    vv.addEventListener('scroll', ajustar);
+    host.addEventListener('focusin', aoFocar);
+    return () => {
+      vv.removeEventListener('resize', ajustar);
+      vv.removeEventListener('scroll', ajustar);
+      host.removeEventListener('focusin', aoFocar);
+    };
+  }, []);
 
   useEffect(() => {
     const anterior = document.activeElement as HTMLElement | null;
@@ -47,7 +76,7 @@ export function Folha({ titulo, onFechar, onVoltar, passos, passo = 0, classe, r
   useEffect(() => { tituloRef.current?.focus({ preventScroll: true }); }, [passo]);
 
   return (
-    <div className="folha-host">
+    <div className="folha-host" ref={hostRef}>
       <div className="folha-fundo" onClick={onFechar} aria-hidden="true" />
       <section ref={folhaRef} className={`folha${classe ? ` ${classe}` : ''}`} role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
         <header className="folha-topo">
