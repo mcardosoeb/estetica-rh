@@ -20,6 +20,8 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+/* sem zoom de toque duplo (a tela é fixa, como um aplicativo) */
+:where(*) { touch-action: manipulation; }
 body {
   font-family: var(--fonte), system-ui, sans-serif; font-stretch: 100%;
   background: var(--bg); color: var(--text);

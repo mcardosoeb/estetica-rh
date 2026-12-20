@@ -29,13 +29,15 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   Livres em destaque (fundo ciano e "Marcar"); compromissos do Google listrados com o título.
 - Densidade (pedido do dono, 20/12): barras fixas baixas no celular, linha do tempo com meio dia ou mais na tela (`pxPorMinuto`,
   horários de no mínimo 30 px numa linha só), e no computador (mouse) tudo mais compacto e ícones menores. Na tela larga o menu e o
-  painel de Hoje se escondem na seta e voltam nos três pontinhos (preferência no aparelho).
+  painel de Hoje se escondem com transição numa seta flutuante na borda da coluna (`.alternar-coluna`), que continua à vista com a
+  coluna fechada e gira para o lado em que ela vai (preferência no aparelho). No celular, a gaveta do painel entra e sai deslizando.
 - Segunda rodada (dono, 20/12): Hoje só com a data no topo (logo completa com o nome, pedido de 20/12 no artefato), sem valores nos cards; tocar num agendamento abre o
   card em janela CENTRALIZADA (todas as folhas são janelas no centro) com horário em destaque, valor, telefone (WhatsApp) e
   observações. Painel do dia: "X de Y finalizados", Pendentes (sem valores) e calendário do mês com o número de atendimentos
   por dia (`CalendarioMes.tsx`, `/api/contagem`; tocar abre `/agenda?dia=`). No celular e tablet o painel abre pelos três
   pontinhos (gaveta). O painel sempre lista horários livres: os de hoje que ainda não passaram ou, se acabaram (fim do dia, folga),
-  os do próximo dia de trabalho (`/api/horarios?a_partir=`). Ajustes com ícone de engrenagem. Semana só com o nome da cliente. Horários vagos em dourado claro (`--vago*` em globals.css).
+  os do próximo dia de trabalho (`/api/horarios?a_partir=`). Ajustes com ícone de engrenagem. No menu, Link de agendamento, Google Agenda e Planilhas e cópia têm página própria
+  (`/ajustes/link`, `/ajustes/google`, `/ajustes/dados`, `TelaAjusteUnico`); "Todos os ajustes" é `/ajustes`. Semana só com o nome da cliente. Horários vagos em dourado claro (`--vago*` em globals.css).
 - Marcar tem "Cliente nova" (nome e telefone sem sair do Marcar). Finalizar tem "Agendar o retorno" (e o card de um
   atendimento finalizado também): abre o Marcar com a mesma cliente na escolha do procedimento (pode ser outro), com o de agora como atalho (`rascunhoRetorno`).
 - Telefone da cliente abre a conversa no WhatsApp (`linkWhatsApp` em `src/lib/texto.ts`, link wa.me com 55; sem número válido, liga).
@@ -69,6 +71,9 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - Nome do app = nome da estética, "Rafaela Holsbach Estética" (decisão do dono, 19/12), em `src/lib/config.ts`: `APP.nome`,
   `APP.nomeCurto` (rótulo do ícone) e `APP.arquivo` (nomes de arquivos baixados). "encaixe" ficou só como prefixo interno
   (chaves no aparelho, cache do service worker, propriedades privadas no Google): não trocar.
+
+- Tela fixa (dono, 20/12): sem zoom de pinça, toque duplo ou Ctrl (viewport `maximumScale: 1`, `touch-action: manipulation`,
+  `TravaZoom.tsx` no layout raiz, vale também para `/agendar`).
 
 ## Regras
 - Nunca alterar nem apagar eventos do Google que o app não criou sem ação clara dela. Nunca enviar convites ou e-mails às clientes.

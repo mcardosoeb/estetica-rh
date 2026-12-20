@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   };
   if (!guardado) return sair('/entrar?erro=expirado');
   const conectar = guardado.proposito.startsWith('conectar:');
-  const voltar = (motivo: string) => sair(conectar ? `/ajustes?google=${motivo}#google` : `/entrar?erro=${motivo}`);
+  const voltar = (motivo: string) => sair(conectar ? `/ajustes/google?google=${motivo}` : `/entrar?erro=${motivo}`);
   if (p.get('error')) return voltar('cancelado');
   const codigo = p.get('code');
   if (!codigo || codigo.length > 2000) return voltar('google');

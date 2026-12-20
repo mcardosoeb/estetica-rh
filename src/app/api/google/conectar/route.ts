@@ -13,7 +13,7 @@ import { agoraReal } from '@/servidor/relogio';
  * (senão qualquer visitante da demonstração aberta poderia ligar uma conta).
  */
 export async function GET(req: Request) {
-  if (!googleConfigurado()) return irPara(req, '/ajustes?google=sem_google#google');
+  if (!googleConfigurado()) return irPara(req, '/ajustes/google?google=sem_google');
   try {
     const ctx = await contexto();
     if (!ctx.email) return irPara(req, '/entrar?erro=login_google');

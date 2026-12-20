@@ -43,7 +43,7 @@ function Retorno() {
   const [texto] = useState(() => RETORNOS[params.get('google') ?? ''] ?? null);
   const temParametro = params.has('google');
   useEffect(() => {
-    if (temParametro) router.replace('/ajustes#google', { scroll: false });
+    if (temParametro) router.replace(window.location.pathname, { scroll: false });
   }, [temParametro, router]);
   return texto ? <p className="secao-texto google-retorno" role="status">{texto}</p> : null;
 }

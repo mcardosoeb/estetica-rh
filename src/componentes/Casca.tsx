@@ -41,11 +41,6 @@ export function Casca({ children }: { children: React.ReactNode }) {
   return (
     <div className={`casca${menu === 'fechado' ? ' sem-menu' : ''}`}>
       <header className="topo">
-        {menu === 'fechado' && (
-          <button className="icon-btn so-largo mostrar-menu" onClick={() => trocarMenu('aberto')} aria-label="Mostrar o menu" title="Mostrar o menu">
-            <Icone nome="pontos" />
-          </button>
-        )}
         <Link href="/" className="topo-logo" aria-label="Hoje"><Logo tipo="completa" /></Link>
         <div className="topo-dir">
           {menu === 'fechado' && <button className="marcar-topo so-largo" onClick={marcar}><Icone nome="mais" /><span>{textoMarcar}</span></button>}
@@ -61,7 +56,7 @@ export function Casca({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="principal">{children}</main>
-      <nav className="abas" aria-label="Áreas">
+      <nav className="abas" aria-label="Áreas" data-fechado={menu === 'fechado' ? '' : undefined}>
         <Aba href="/" rotulo="Hoje" icone="casa" atual={area === 'hoje'} />
         <Aba href="/agenda" rotulo="Agenda" icone="calendario" atual={area === 'agenda'} />
         <Aba href="/clientes" rotulo="Clientes" icone="pessoas" atual={area === 'clientes'} />
@@ -70,17 +65,19 @@ export function Casca({ children }: { children: React.ReactNode }) {
         <p className="abas-secao" aria-hidden="true">Cadastros</p>
         <Aba href="/ajustes/procedimentos" rotulo="Procedimentos" icone="lista" atual={caminho.startsWith('/ajustes/procedimentos')} classe="aba-extra" />
         <p className="abas-secao" aria-hidden="true">Ajustes</p>
-        <Aba href="/ajustes#link" rotulo="Link de agendamento" icone="link" atual={false} classe="aba-extra" />
-        <Aba href="/ajustes#google" rotulo="Google Agenda" icone="nuvem" atual={false} classe="aba-extra" />
-        <Aba href="/ajustes#dados" rotulo="Planilhas e cópia" icone="baixar" atual={false} classe="aba-extra" />
-        <Aba href="/ajustes" rotulo="Todos os ajustes" icone="ajustes" atual={area === 'ajustes' && !caminho.startsWith('/ajustes/procedimentos')} classe="aba-extra" />
+        <Aba href="/ajustes/link" rotulo="Link de agendamento" icone="link" atual={caminho === '/ajustes/link'} classe="aba-extra" />
+        <Aba href="/ajustes/google" rotulo="Google Agenda" icone="nuvem" atual={caminho === '/ajustes/google'} classe="aba-extra" />
+        <Aba href="/ajustes/dados" rotulo="Planilhas e cópia" icone="baixar" atual={caminho === '/ajustes/dados'} classe="aba-extra" />
+        <Aba href="/ajustes" rotulo="Todos os ajustes" icone="ajustes" atual={caminho === '/ajustes'} classe="aba-extra" />
         <button className="marcar" onClick={marcar}>
           <Icone nome="mais" /><span>{textoMarcar}{textoMarcar === 'Marcar' && <span className="marcar-mais"> horário</span>}</span>
         </button>
-        <button className="esconder-menu so-largo" onClick={() => trocarMenu('fechado')} aria-label="Esconder o menu" title="Esconder o menu">
-          <Icone nome="voltar" />
-        </button>
       </nav>
+      {/* seta flutuante na borda do menu: esconde e mostra a coluna (gira para o lado em que a coluna vai) */}
+      <button className="alternar-coluna alternar-menu so-largo" onClick={() => trocarMenu(menu === 'aberto' ? 'fechado' : 'aberto')}
+        aria-label={menu === 'aberto' ? 'Esconder o menu' : 'Mostrar o menu'} aria-expanded={menu === 'aberto'} title={menu === 'aberto' ? 'Esconder o menu' : 'Mostrar o menu'}>
+        <Icone nome="voltar" />
+      </button>
       <AvisoFlutuante />
       {folha && <Folhas />}
     </div>

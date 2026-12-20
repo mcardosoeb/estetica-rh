@@ -112,7 +112,7 @@ test('pendentes: receber um pagamento antigo e finalizar o que ficou para trás'
   }
 });
 
-const TELAS = ['/', '/agenda', '/clientes', '/resultados', '/ajustes', '/ajustes/procedimentos'];
+const TELAS = ['/', '/agenda', '/clientes', '/resultados', '/ajustes', '/ajustes/procedimentos', '/ajustes/link', '/ajustes/google', '/ajustes/dados'];
 
 test('as telas abrem sem erros, sem rolagem para o lado e com alvos de toque do tamanho certo', async ({ page }, info) => {
   const erros: string[] = [];
@@ -236,21 +236,44 @@ test('o telefone da cliente abre a conversa no WhatsApp', async ({ page }) => {
   await expect(tel).toHaveAttribute('target', '_blank');
 });
 
-test('na tela larga, o menu e o painel do lado se escondem na seta e voltam nos três pontinhos', async ({ page }, info) => {
+test('na tela larga, o menu e o painel do lado se escondem e voltam na seta flutuante', async ({ page }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'só na tela larga');
   await abrirHoje(page);
   await page.getByRole('button', { name: 'Esconder o menu' }).click();
   await expect(page.locator('nav.abas')).toBeHidden();
   await expect(page.locator('.marcar-topo')).toBeVisible();
-  await page.getByRole('button', { name: 'Esconder este painel' }).click();
+  await page.getByRole('button', { name: 'Esconder o painel' }).click();
   await expect(page.locator('.doca')).toBeHidden();
+  // as setas continuam à vista, viradas para o lado em que a coluna volta
+  await expect(page.getByRole('button', { name: 'Mostrar o menu' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Mostrar o painel' })).toBeInViewport();
   // continua assim ao voltar
   await page.reload();
   await expect(page.locator('nav.abas')).toBeHidden();
   await page.getByRole('button', { name: 'Mostrar o menu' }).click();
   await expect(page.locator('nav.abas')).toBeVisible();
-  await page.getByRole('button', { name: 'Mostrar o painel do lado' }).click();
+  await page.getByRole('button', { name: 'Mostrar o painel' }).click();
   await expect(page.locator('.doca')).toBeVisible();
+});
+
+test('cada item de Ajustes do menu abre a sua própria página', async ({ page }, info) => {
+  test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'o menu com os itens só aparece na tela larga');
+  await abrirHoje(page);
+  const menu = page.locator('nav.abas');
+  for (const [rotulo, url, titulo] of [
+    ['Link de agendamento', '/ajustes/link', 'Agendamento pela cliente'],
+    ['Google Agenda', '/ajustes/google', 'Google Agenda'],
+    ['Planilhas e cópia', '/ajustes/dados', 'Dados'],
+  ] as const) {
+    await menu.getByRole('link', { name: rotulo }).click();
+    await expect(page).toHaveURL(new RegExp(`${url}$`));
+    await expect(menu.getByRole('link', { name: rotulo })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { level: 2, name: new RegExp(titulo) })).toBeVisible();
+    // só aquela parte, não a página geral
+    await expect(page.getByRole('heading', { name: 'Horário de atendimento' })).toHaveCount(0);
+  }
+  await menu.getByRole('link', { name: 'Todos os ajustes' }).click();
+  await expect(page).toHaveURL(/\/ajustes$/);
 });
 
 test('o card do agendamento abre no centro com horário, valor e WhatsApp, e o calendário do painel abre o dia', async ({ page }) => {

@@ -4,7 +4,7 @@
  * Passar o dedo para o lado mostra os dias vizinhos. No computador, o painel do lado se esconde na seta
  * e volta nos três pontinhos.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDeslizar } from '@/cliente/gestos';
 import { usePreferencia } from '@/cliente/preferencias';
 import { useAcoes } from '@/cliente/acoes';
@@ -103,16 +103,11 @@ function DiaDeHoje({ onIr, direcao }: { onIr: (n: number) => void; direcao: '' |
     <div className={`hoje${painel === 'fechado' ? ' sem-painel' : ''}${direcao ? ` entra-${direcao}` : ''}`}>
       <div className="cabeca-dia">
         <div className="cabeca-linha">
-          <button className="icon-btn so-estreito" onClick={() => setGaveta(true)} aria-label="Abrir o painel: calendário e finalizados" aria-expanded={gaveta}>
-            <Icone nome="pontos" />
+          <button className={`icon-btn so-estreito seta-gaveta${gaveta ? ' aberta' : ''}`} onClick={() => setGaveta(true)} aria-label="Abrir o painel: calendário e finalizados" aria-expanded={gaveta}>
+            <Icone nome="avancar" />
           </button>
           <NavDias onIr={onIr} />
           <h1 className="data">{dia.nome}</h1>
-          {painel === 'fechado' && (
-            <button className="icon-btn so-largo mostrar-painel" onClick={() => trocarPainel('aberto')} aria-label="Mostrar o painel do lado" title="Mostrar o painel">
-              <Icone nome="pontos" />
-            </button>
-          )}
         </div>
         {dia.especial && <p className="especial">{dia.especial}{dia.expediente ? `, ${hh(dia.expediente.abre)} às ${hh(dia.expediente.fecha)}` : ''}</p>}
         <AvisosGoogle />
@@ -134,8 +129,16 @@ function DiaDeHoje({ onIr, direcao }: { onIr: (n: number) => void; direcao: '' |
       )}
       {leitura && (
         <Doca hoje={local.data} pendentes={pendentes ?? null} onPendentes={() => abrir({ tipo: 'pendentes' })}
-          onEsconder={() => trocarPainel('fechado')} leitura={leitura} agoraMin={local.min} livres={livresPainel}
+          fechado={painel === 'fechado'} leitura={leitura} agoraMin={local.min} livres={livresPainel}
           onFinalizar={id => abrir({ tipo: 'finalizar', id })} onIniciar={a => void acoes.iniciar(a)} onAbrir={abrirAtendimento} onLivre={(l, data) => marcarNoEspaco(l, data)} />
+      )}
+      {leitura && (
+        <button className={`alternar-coluna alternar-painel so-largo${painel === 'fechado' ? ' fechada' : ''}`}
+          onClick={() => trocarPainel(painel === 'aberto' ? 'fechado' : 'aberto')}
+          aria-label={painel === 'aberto' ? 'Esconder o painel' : 'Mostrar o painel'} aria-expanded={painel === 'aberto'}
+          title={painel === 'aberto' ? 'Esconder o painel' : 'Mostrar o painel'}>
+          <Icone nome="avancar" />
+        </button>
       )}
       {gaveta && leitura && (
         <Gaveta onFechar={() => setGaveta(false)}>
@@ -167,11 +170,11 @@ function AvisosGoogle() {
   );
 }
 
-function Doca({ hoje, pendentes, onPendentes, onEsconder, leitura, agoraMin, livres, onFinalizar, onIniciar, onAbrir, onLivre }: {
+function Doca({ hoje, pendentes, onPendentes, fechado, leitura, agoraMin, livres, onFinalizar, onIniciar, onAbrir, onLivre }: {
   hoje: string;
   pendentes: PendentesDTO | null;
   onPendentes: () => void;
-  onEsconder: () => void;
+  fechado: boolean;
   leitura: ReturnType<typeof lerDia<AtendimentoDTO>>;
   agoraMin: number;
   livres: LivresPainel | null;
@@ -182,10 +185,7 @@ function Doca({ hoje, pendentes, onPendentes, onEsconder, leitura, agoraMin, liv
 }) {
   const { atual, proxima } = leitura;
   return (
-    <section className="doca" aria-label="Agora">
-      <button className="icon-btn so-largo esconder-painel" onClick={onEsconder} aria-label="Esconder este painel" title="Esconder o painel">
-        <Icone nome="avancar" />
-      </button>
+    <section className="doca" aria-label="Agora" data-fechado={fechado ? "" : undefined}>
       {atual ? (
         <AgoraEmAtendimento a={atual} agoraMin={agoraMin} onFinalizar={() => onFinalizar(atual.id)} onAbrir={() => onAbrir(atual)} />
       ) : proxima ? (
@@ -291,17 +291,24 @@ function Painel({ hoje, leitura, pendentes, onPendentes, onAbrirDia }: {
 
 /** Painel por cima da tela (celular e tablet), aberto pelos três pontinhos. */
 function Gaveta({ onFechar, children }: { onFechar: () => void; children: React.ReactNode }) {
+  // fecha deslizando para o lado de onde veio
+  const [saindo, setSaindo] = useState(false);
+  const fechar = useCallback(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { onFechar(); return; }
+    setSaindo(true);
+    setTimeout(onFechar, 220);
+  }, [onFechar]);
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') onFechar(); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar(); };
     document.addEventListener('keydown', tecla);
     return () => document.removeEventListener('keydown', tecla);
-  }, [onFechar]);
+  }, [fechar]);
   return (
-    <div className="gaveta-host">
-      <div className="folha-fundo" onClick={onFechar} aria-hidden="true" />
+    <div className={`gaveta-host${saindo ? ' saindo' : ''}`}>
+      <div className="folha-fundo" onClick={fechar} aria-hidden="true" />
       <aside className="gaveta" role="dialog" aria-modal="true" aria-label="Painel do dia">
         <div className="gaveta-topo">
-          <button className="icon-btn" onClick={onFechar} aria-label="Fechar o painel" autoFocus><Icone nome="fechar" /></button>
+          <button className="icon-btn seta-fechar" onClick={fechar} aria-label="Fechar o painel" autoFocus><Icone nome="voltar" /></button>
         </div>
         {children}
       </aside>
