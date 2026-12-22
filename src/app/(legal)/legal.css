@@ -1,0 +1,10 @@
+/* páginas de privacidade e termos (pedidas pelo Google para publicar o login) */
+.legal { max-width: 680px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); color: var(--text); }
+.legal-logo { display: block; width: 160px; aspect-ratio: 1029.8 / 530.4; background: var(--gold); -webkit-mask: url(/marca/logo-completa.svg) center / contain no-repeat; mask: url(/marca/logo-completa.svg) center / contain no-repeat; margin: 0 auto 24px; }
+.legal h1 { font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+.legal .legal-data { color: var(--text-3); font-size: 14px; margin: 6px 0 20px; }
+.legal h2 { font-size: 17px; font-weight: 650; margin: 24px 0 6px; }
+.legal p, .legal li { font-size: 15.5px; line-height: 1.6; color: var(--text-2); }
+.legal ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.legal a { color: var(--acento); }
+.legal-rodape { margin-top: 32px; font-size: 14px; display: flex; gap: 16px; }
