@@ -440,5 +440,8 @@ test('a cliente marca sozinha pelo link e a Rafaela vê em Hoje', async ({ page,
   await expect(page.getByRole('dialog')).toContainText('Marcado pela cliente no link');
   // depois de ver, o número some do sino
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Notificações', exact: true })).toBeVisible({ timeout: 10_000 });
+  // (as perguntas de pós-sessão da demonstração continuam no sino)
+  const depois = page.getByRole('button', { name: /^Notificações/ });
+  await expect(depois).toBeVisible();
+  await expect(depois).not.toHaveAttribute('aria-label', /pelo link/, { timeout: 10_000 });
 });

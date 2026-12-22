@@ -10,7 +10,8 @@ import { chaveProcedimentos } from '@/lib/duracao';
 import { EXPEDIENTE_PADRAO } from '@/lib/config';
 import { deLocal, diaSemana, isoDe, paraLocal, somarDias, type DataLocal } from '@/lib/tempo';
 import { semAcento } from '@/lib/texto';
-import { gravarConfig, type Banco } from '../banco';
+import { gravarConfig, preencherCategorias, type Banco } from '../banco';
+import { gerarEvolucaoDemo } from './evolucao';
 
 export type TipoDemo = 'comum' | 'led';
 
@@ -585,6 +586,10 @@ export function gerarDemo(db: Banco, agoraRealMs: number, tipo: TipoDemo = 'comu
       db.prepare(`UPDATE atendimentos SET status = 'marcado', real_inicio = NULL, real_fim = NULL, medicao_valida = NULL,
         valor = NULL, pagamento = NULL, pago_em = NULL WHERE id = ?`).run(esquecido.id);
     }
+
+    // evolução das clientes (ficha, sessões, fotos, planos, notas e termos)
+    preencherCategorias(db);
+    gerarEvolucaoDemo(db, r, ctx.cliId, agoraMs);
 
     gravarConfig(db, 'relogio_offset_ms', String(relogio.offsetMs));
     gravarConfig(db, 'demo_simulada', relogio.simulada ? '1' : '0');

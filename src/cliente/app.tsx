@@ -4,7 +4,8 @@
  * avisos com Desfazer, conexão e o rascunho da marcação (que continua de onde parou).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { CompromissoDTO, EstadoDTO } from '@/lib/tipos';
+import type { CompromissoDTO, EstadoDTO, PerguntaPosDTO } from '@/lib/tipos';
+import type { ModeloTermo } from '@/lib/evolucao';
 import { atualizarDados, ErroApi, useDados } from './api';
 import { useRascunho, type Rascunho } from './rascunho';
 
@@ -12,6 +13,7 @@ export type EstadoApp = EstadoDTO & {
   tipoDemo: 'comum' | 'led' | null;
   demoAberta: boolean;
   /** Horários marcados pelas clientes no link que ela ainda não viu. */
+  perguntasPos?: PerguntaPosDTO[];
   novosLink?: { id: string; cliente: string; data: string; inicio: number; rotulo: string; procedimentos: string; marcadoEm: string }[];
 };
 
@@ -36,7 +38,17 @@ export type Folha =
   | { tipo: 'procedimento'; id: string | null }
   | { tipo: 'editar-cliente'; id: string }
   | { tipo: 'nova-cliente' }
-  | { tipo: 'pendentes' };
+  | { tipo: 'pendentes' }
+  // evolução da cliente
+  | { tipo: 'ficha'; clienteId: string; voltar?: Folha }
+  | { tipo: 'sessao'; atendimentoId: string; voltar?: Folha }
+  | { tipo: 'camera'; clienteId: string; atendimentoId?: string | null; area?: string | null; voltar?: Folha }
+  | { tipo: 'foto'; clienteId: string; fotoId: string }
+  | { tipo: 'comparar'; clienteId: string; area?: string | null }
+  | { tipo: 'avaliacao'; clienteId: string; id?: string | null }
+  | { tipo: 'plano'; clienteId: string; id?: string | null; area?: string | null }
+  | { tipo: 'termo'; clienteId: string; modelo?: ModeloTermo | null; voltar?: Folha }
+  | { tipo: 'ver-termo'; id: string };
 
 interface Contexto {
   estado: EstadoApp | null;

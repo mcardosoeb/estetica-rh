@@ -18,12 +18,13 @@ export async function contextoPublico(rotaCtx: { params: Promise<{ mundo: string
 
 /** Limite simples por endereço: poucos agendamentos em pouco tempo (contra robôs). Fica na memória do servidor. */
 const tentativas = new Map<string, number[]>();
-export function limitarPorEndereco(req: Request, maximo = 6, janelaMs = 10 * 60_000): void {
+export function limitarPorEndereco(req: Request, maximo = 6, janelaMs = 10 * 60_000, grupo = 'agendar'): void {
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'local';
   const agora = Date.now();
-  const lista = (tentativas.get(ip) ?? []).filter(t => agora - t < janelaMs);
+  const chave = `${grupo}:${ip}`;
+  const lista = (tentativas.get(chave) ?? []).filter(t => agora - t < janelaMs);
   if (lista.length >= maximo) throw new ErroAgenda('limite', 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.', 429);
   lista.push(agora);
-  tentativas.set(ip, lista);
+  tentativas.set(chave, lista);
   if (tentativas.size > 5000) tentativas.clear();
 }

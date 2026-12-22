@@ -74,6 +74,21 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   `APP.nomeCurto` (rótulo do ícone) e `APP.arquivo` (nomes de arquivos baixados). "encaixe" ficou só como prefixo interno
   (chaves no aparelho, cache do service worker, propriedades privadas no Google): não trocar.
 
+- Evolução da cliente (pedido do dono, 22/12: as 15 ideias da pesquisa). Regras em `src/lib/evolucao.ts`, banco em
+  `src/servidor/evolucao.ts` (migração 4: `fichas`, `fotos` com a imagem em BLOB, `registros`, `planos`, `avaliacoes`,
+  `termos`, `convites_ficha`; procedimentos ganham `categoria` led/laser/facial/outro e `cuidados`). Ficha de saúde com
+  alerta por tipo de procedimento (só "evitar"/"atenção", nunca bloqueia), fototipo, pele e pelo; "Mudou algo?" no card;
+  ficha preenchida pela cliente por link de uso único (`/ficha/[token]`, 14 dias, oferecido no fim do `/agendar`).
+  Fotos reduzidas no aparelho (1600 px + miniatura), câmera com sombra da foto anterior, comparar deslizando ou lado a lado.
+  Sessão no mapa do corpo (`MapaCorpo.tsx`) com parâmetros, reação, dor e redução de pelos; notas da pele (7 critérios) com
+  gráfico; plano com sessões e intervalo. Cuidados pós no WhatsApp (link, nunca automático) e pergunta "como ficou a pele"
+  no sino 2 dias depois. Termos assinados no dedo (cópia do texto + assinatura PNG, revogável). Cliente com abas
+  Agenda/Saúde/Evolução/Fotos/Termos (`src/telas/evolucao/`); folhas em `src/folhas/` (Ficha, Sessao, Camera, Comparar,
+  Foto, Avaliacao, Plano, Termo). Finalizar não abre a sessão sozinho: caixa "Registrar a sessão" ou ação no aviso.
+  Fotos ficam no banco, então a cópia de segurança já leva tudo.
+- Cópia de antes da evolução (22/12): branch `app-v1` em e7d83eb (o que está publicado) e arquivo git bundle na pasta
+  do projeto (`agenda/copia-codigo/`). O trabalho novo está em `claude/project-thread-joxvd0` até o dono autorizar publicar.
+
 - Tela fixa (dono, 20/12): sem zoom de pinça, toque duplo ou Ctrl (viewport `maximumScale: 1`, `touch-action: manipulation`,
   `TravaZoom.tsx` no layout raiz, vale também para `/agendar`).
 
@@ -85,5 +100,5 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
 - Toda entrada da API passa por zod (`src/servidor/validacao.ts`); mudanças exigem mesma origem.
 - O repositório é público: nada de e-mails, credenciais ou dados reais em commits.
 - Nada pago e nenhuma publicação no Railway sem autorização do dono.
-- Fora do escopo: despesas, mensagens automáticas no WhatsApp (só o link para abrir a conversa), lembretes, anamnese, fotos, estoque, pacotes, notas fiscais, equipe, IA, voz.
+- Fora do escopo: despesas, mensagens automáticas no WhatsApp (só o link para abrir a conversa), lembretes, estoque, pacotes, notas fiscais, equipe, IA, voz.
 - Texto de interface curto e direto ("Marcar", "Finalizar", "Faltou"); nada de "em breve".

@@ -6,7 +6,7 @@ import { hh } from '@/lib/tempo';
 import { fraseDoPagamento, primeiroNome } from '@/lib/texto';
 import type { AtendimentoDTO, Pagamento } from '@/lib/tipos';
 import { pedir } from './api';
-import { useApp } from './app';
+import { useApp, type AcaoAviso } from './app';
 
 export interface RespostaAtendimento {
   atendimento: AtendimentoDTO | null;
@@ -55,7 +55,7 @@ export function useAcoes() {
     avisar({ texto: `${primeiroNome(a.cliente)} em atendimento desde ${desde}.`, acoes: [{ rotulo: 'Desfazer', fazer: () => void desfazer(a.id, r.desfazer) }] });
   }, [mudar, abrir, fechar, avisar, desfazer]);
 
-  const finalizar = useCallback(async (a: Alvo, d: DadosFinalizar, opcoes: { proxima?: Alvo | null; iniciarDepois?: Alvo | null } = {}) => {
+  const finalizar = useCallback(async (a: Alvo, d: DadosFinalizar, opcoes: { proxima?: Alvo | null; iniciarDepois?: Alvo | null; registrar?: (() => void) | null } = {}) => {
     const r = await mudar(() => agir(a.id, { acao: 'finalizar', ...d }));
     if (!r) return false;
     fechar();
@@ -63,7 +63,9 @@ export function useAcoes() {
       await iniciar(opcoes.iniciarDepois);
       return true;
     }
-    const acoes = [{ rotulo: 'Desfazer', fazer: () => void desfazer(a.id, r.desfazer) }];
+    const acoes: AcaoAviso[] = [{ rotulo: 'Desfazer', fazer: () => void desfazer(a.id, r.desfazer) }];
+    // tratamento (LED, laser, facial): registrar a sessão fica a um toque, sem atrasar o fluxo
+    if (opcoes.registrar) acoes.push({ rotulo: 'Registrar sessão', fazer: opcoes.registrar });
     const prox = opcoes.proxima;
     if (prox) acoes.push({ rotulo: `Iniciar ${primeiroNome(prox.cliente)}`, forte: true, fazer: () => void iniciar(prox) } as (typeof acoes)[number]);
     avisar({ texto: `${primeiroNome(a.cliente)} finalizada. ${reais(d.valor)} ${fraseDoPagamento(d.pagamento)}.`, acoes });

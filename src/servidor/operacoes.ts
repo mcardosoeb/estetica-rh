@@ -1,6 +1,8 @@
 /**
  * O que cada rota da API faz, sem HTTP no meio (assim dá para testar direto).
  */
+import { perguntasPos } from './evolucao';
+import type { PerguntaPosDTO } from '@/lib/tipos';
 import { APP } from '@/lib/config';
 import { deLocal, inicioSemana, isoDe, msDe, paraLocal, somarDias, type DataLocal } from '@/lib/tempo';
 import type { AtendimentoDTO, ContagemMesDTO, DiaDTO, DiaLivreDTO, EstadoDTO, MesDTO, SemanaDTO } from '@/lib/tipos';
@@ -22,7 +24,7 @@ import type { z } from 'zod';
 
 /* ------------------------------------------------------------------ estado geral */
 
-export function estado(ctx: Contexto): EstadoDTO & { tipoDemo: 'comum' | 'led' | null; demoAberta: boolean; novosLink: NovoPeloLinkDTO[] } {
+export function estado(ctx: Contexto): EstadoDTO & { tipoDemo: 'comum' | 'led' | null; demoAberta: boolean; novosLink: NovoPeloLinkDTO[]; perguntasPos: PerguntaPosDTO[] } {
   // abrir ou voltar para o app (e a cada minuto com ele aberto) também sincroniza com o Google
   sincronizarSePreciso(ctx.mundo);
   const avisos = ctx.db.prepare('SELECT id, texto FROM avisos WHERE lido = 0 ORDER BY id DESC LIMIT 5').all() as { id: number; texto: string }[];
@@ -37,6 +39,7 @@ export function estado(ctx: Contexto): EstadoDTO & { tipoDemo: 'comum' | 'led' |
     tipoDemo: ctx.mundo === 'demo' ? tipoDemo(ctx.db) : null,
     demoAberta: ambiente.demoAberta,
     novosLink: novosPeloLink(ctx.db, ctx.agora),
+    perguntasPos: perguntasPos(ctx.db, ctx.agora),
   };
 }
 

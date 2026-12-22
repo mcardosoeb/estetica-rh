@@ -12,6 +12,7 @@ import {
 } from './agenda';
 import type { Banco, Mundo } from './banco';
 import { enfileirar, enfileirarApagarOrfao, sincronizaComGoogle } from './google/fila';
+import { categoriaPeloNome, type Categoria } from '@/lib/evolucao';
 import { novoId } from './ids';
 
 export class ErroAgenda extends Error {
@@ -82,7 +83,7 @@ export function editarCliente(db: Banco, id: string, campos: { nome?: string; te
 
 /* ------------------------------------------------------------------ procedimentos */
 
-export function salvarProcedimento(db: Banco, p: { id?: string; nome: string; preco: number; tempoMedio: number; ativo?: boolean }, agoraMs: number): string {
+export function salvarProcedimento(db: Banco, p: { id?: string; nome: string; preco: number; tempoMedio: number; ativo?: boolean; categoria?: Categoria; cuidados?: string | null }, agoraMs: number): string {
   const nome = limparNome(p.nome);
   if (!nome) throw new ErroAgenda('nome', 'Escreva o nome do procedimento.');
   if (!(p.tempoMedio >= 5 && p.tempoMedio <= 600)) throw new ErroAgenda('tempo', 'O tempo médio precisa ficar entre 5 min e 10 h.');
@@ -94,11 +95,13 @@ export function salvarProcedimento(db: Banco, p: { id?: string; nome: string; pr
     const r = db.prepare('UPDATE procedimentos SET nome = ?, preco = ?, tempo_medio = ?, ativo = ?, atualizado_em = ? WHERE id = ?')
       .run(nome, Math.round(p.preco), Math.round(p.tempoMedio), p.ativo === false ? 0 : 1, agora, p.id);
     if (!r.changes) throw new ErroAgenda('nao_encontrado', 'Esse procedimento não existe mais.', 404);
+    if (p.categoria) db.prepare('UPDATE procedimentos SET categoria = ? WHERE id = ?').run(p.categoria, p.id);
+    if (p.cuidados !== undefined) db.prepare('UPDATE procedimentos SET cuidados = ? WHERE id = ?').run(p.cuidados?.trim() || null, p.id);
     return p.id;
   }
   const id = novoId();
-  db.prepare('INSERT INTO procedimentos (id, nome, preco, tempo_medio, ativo, criado_em, atualizado_em) VALUES (?, ?, ?, ?, 1, ?, ?)')
-    .run(id, nome, Math.round(p.preco), Math.round(p.tempoMedio), agora, agora);
+  db.prepare('INSERT INTO procedimentos (id, nome, preco, tempo_medio, ativo, criado_em, atualizado_em, categoria, cuidados) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)')
+    .run(id, nome, Math.round(p.preco), Math.round(p.tempoMedio), agora, agora, p.categoria ?? categoriaPeloNome(nome), p.cuidados?.trim() || null);
   return id;
 }
 

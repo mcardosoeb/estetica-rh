@@ -9,11 +9,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ambiente } from './ambiente';
 import { novoId } from './ids';
+import { categoriaPeloNome } from '@/lib/evolucao';
 
 export type Mundo = 'demo' | 'real';
 export type Banco = Database.Database;
 
-const MIGRACOES_MUNDO: string[] = [
+export const MIGRACOES_MUNDO: string[] = [
   `
   CREATE TABLE config (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
   CREATE TABLE procedimentos (
@@ -147,6 +148,88 @@ const MIGRACOES_MUNDO: string[] = [
   ALTER TABLE atendimentos ADD COLUMN origem TEXT NOT NULL DEFAULT 'app' CHECK (origem IN ('app', 'link'));
   ALTER TABLE atendimentos ADD COLUMN visto INTEGER NOT NULL DEFAULT 1;
   `,
+  // evolução da cliente (22/12): ficha de saúde, fotos, registro das sessões, planos, notas da pele e termos
+  `
+  ALTER TABLE procedimentos ADD COLUMN categoria TEXT CHECK (categoria IN ('led', 'laser', 'facial', 'outro'));
+  ALTER TABLE procedimentos ADD COLUMN cuidados TEXT;
+  ALTER TABLE atendimentos ADD COLUMN checagem TEXT;
+  ALTER TABLE atendimentos ADD COLUMN pos_perguntado INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE fichas (
+    cliente_id TEXT PRIMARY KEY REFERENCES clientes(id) ON DELETE CASCADE,
+    respostas TEXT NOT NULL,
+    fototipo INTEGER CHECK (fototipo BETWEEN 1 AND 6),
+    tipo_pele TEXT,
+    pelo_cor TEXT,
+    pelo_espessura TEXT,
+    origem TEXT NOT NULL CHECK (origem IN ('app', 'cliente')),
+    conferida INTEGER NOT NULL DEFAULT 1,
+    atualizado_em TEXT NOT NULL
+  );
+  CREATE TABLE fotos (
+    id TEXT PRIMARY KEY,
+    cliente_id TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    atendimento_id TEXT REFERENCES atendimentos(id) ON DELETE SET NULL,
+    area TEXT NOT NULL,
+    data TEXT NOT NULL,
+    tirada_em TEXT NOT NULL,
+    largura INTEGER NOT NULL,
+    altura INTEGER NOT NULL,
+    imagem BLOB NOT NULL,
+    miniatura BLOB NOT NULL
+  );
+  CREATE INDEX fotos_cliente ON fotos(cliente_id, area, tirada_em);
+  CREATE TABLE registros (
+    id TEXT PRIMARY KEY,
+    atendimento_id TEXT NOT NULL REFERENCES atendimentos(id) ON DELETE CASCADE,
+    cliente_id TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    area TEXT NOT NULL,
+    parametros TEXT,
+    reacoes TEXT,
+    dor INTEGER CHECK (dor BETWEEN 0 AND 10),
+    reducao INTEGER CHECK (reducao BETWEEN 0 AND 100),
+    nota TEXT,
+    criado_em TEXT NOT NULL,
+    UNIQUE (atendimento_id, area)
+  );
+  CREATE INDEX registros_cliente ON registros(cliente_id, area);
+  CREATE TABLE planos (
+    id TEXT PRIMARY KEY,
+    cliente_id TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    area TEXT NOT NULL,
+    categoria TEXT NOT NULL,
+    total INTEGER NOT NULL CHECK (total BETWEEN 1 AND 60),
+    intervalo INTEGER NOT NULL CHECK (intervalo BETWEEN 1 AND 365),
+    feitas_antes INTEGER NOT NULL DEFAULT 0 CHECK (feitas_antes BETWEEN 0 AND 60),
+    meta TEXT,
+    ativo INTEGER NOT NULL DEFAULT 1,
+    criado_em TEXT NOT NULL
+  );
+  CREATE TABLE avaliacoes (
+    id TEXT PRIMARY KEY,
+    cliente_id TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    data TEXT NOT NULL,
+    notas TEXT NOT NULL,
+    nota TEXT,
+    criado_em TEXT NOT NULL
+  );
+  CREATE TABLE termos (
+    id TEXT PRIMARY KEY,
+    cliente_id TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    modelo TEXT NOT NULL,
+    titulo TEXT NOT NULL,
+    texto TEXT NOT NULL,
+    assinatura BLOB NOT NULL,
+    assinado_em TEXT NOT NULL,
+    revogado_em TEXT
+  );
+  CREATE TABLE convites_ficha (
+    hash TEXT PRIMARY KEY,
+    cliente_id TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    criado_em TEXT NOT NULL,
+    expira_em TEXT NOT NULL,
+    usado_em TEXT
+  );
+  `,
 ];
 
 /** Versão do banco de um mundo (quantas migrações existem). Uma cópia mais nova que isso não pode ser restaurada. */
@@ -183,7 +266,7 @@ const MIGRACOES_SISTEMA: string[] = [
   `,
 ];
 
-function migrar(db: Banco, migracoes: string[]): void {
+export function migrar(db: Banco, migracoes: string[]): void {
   const versao = db.pragma('user_version', { simple: true }) as number;
   for (let v = versao; v < migracoes.length; v++) {
     db.transaction(() => {
@@ -218,6 +301,7 @@ export function bancoDoMundo(mundo: Mundo): Banco {
   if (!db || !db.open) {
     db = abrir(arquivo, MIGRACOES_MUNDO);
     garantirIdDoMundo(db);
+    preencherCategorias(db);
     cache.bancos.set(arquivo, db);
   }
   return db;
@@ -247,6 +331,7 @@ export function bancoEmMemoria(): Banco {
   db.pragma('foreign_keys = ON');
   migrar(db, MIGRACOES_MUNDO);
   garantirIdDoMundo(db);
+  preencherCategorias(db);
   return db;
 }
 
@@ -264,6 +349,13 @@ export function lerConfig(db: Banco, chave: string): string | null {
 export function gravarConfig(db: Banco, chave: string, valor: string | null): void {
   if (valor === null) db.prepare('DELETE FROM config WHERE chave = ?').run(chave);
   else db.prepare('INSERT INTO config (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor').run(chave, valor);
+}
+
+/** Procedimentos sem tipo (criados antes da evolução da cliente): palpite pelo nome; ela pode trocar. */
+export function preencherCategorias(db: Banco): void {
+  const sem = db.prepare('SELECT id, nome FROM procedimentos WHERE categoria IS NULL').all() as { id: string; nome: string }[];
+  const upd = db.prepare('UPDATE procedimentos SET categoria = ? WHERE id = ?');
+  for (const p of sem) upd.run(categoriaPeloNome(p.nome), p.id);
 }
 
 function garantirIdDoMundo(db: Banco): void {

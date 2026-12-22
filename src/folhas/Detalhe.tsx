@@ -14,6 +14,7 @@ import type { AtendimentoDTO } from '@/lib/tipos';
 import { Folha } from '@/componentes/Folha';
 import { Carregando } from '@/componentes/Estados';
 import { CamposHorario } from './comum';
+import { SaudeNoCard } from '@/telas/evolucao/SaudeNoCard';
 
 export function FolhaDetalhe({ id }: { id: string }) {
   const { fechar, abrir, setRascunho, estado, mudar, avisar } = useApp();
@@ -137,6 +138,7 @@ export function FolhaDetalhe({ id }: { id: string }) {
         <div><dt>{a.status === 'finalizado' ? 'Valor cobrado' : 'Valor'}</dt><dd>{reais(a.status === 'finalizado' ? (a.valor ?? a.preco) : a.preco)}</dd></div>
         <div><dt>Telefone</dt><dd>{a.telefone ? <TelefoneCliente telefone={a.telefone} nome={primeiroNome(a.cliente)} /> : <span className="card-sem">Sem telefone</span>}</dd></div>
       </dl>
+      <SaudeNoCard a={a} hoje={hoje} />
       <div className="folha-obs">
         {obs === null ? (
           <>

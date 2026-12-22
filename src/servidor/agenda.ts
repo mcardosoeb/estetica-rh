@@ -2,6 +2,7 @@
  * Leitura dos dados da agenda: expediente, procedimentos, clientes, atendimentos e o "dia" pronto para a tela.
  */
 import { EXPEDIENTE_PADRAO } from '@/lib/config';
+import type { Categoria } from '@/lib/evolucao';
 import { chaveProcedimentos, sugerirDuracao, type TempoSalvo } from '@/lib/duracao';
 import { livresDoDia, minutoMinimoHoje, type ExpedienteDia, type Intervalo } from '@/lib/horarios';
 import {
@@ -55,7 +56,7 @@ export function expedienteDoDia(db: Banco, data: DataLocal): { expediente: Exped
 
 /* ------------------------------------------------------------------ procedimentos */
 
-interface ProcLinha { id: string; nome: string; preco: number; tempo_medio: number; ativo: number; usos?: number }
+interface ProcLinha { id: string; nome: string; preco: number; tempo_medio: number; ativo: number; usos?: number; categoria?: Categoria | null; cuidados?: string | null }
 
 export function listarProcedimentos(db: Banco, agoraMs: number, incluirInativos = false): ProcedimentoDTO[] {
   const desde = isoDe(agoraMs - 90 * 86400000);
@@ -64,7 +65,7 @@ export function listarProcedimentos(db: Banco, agoraMs: number, incluirInativos 
                  WHERE ap.procedimento_id = p.id AND a.inicio >= ? AND a.status != 'cancelado') AS usos
     FROM procedimentos p ${incluirInativos ? '' : 'WHERE p.ativo = 1'}
     ORDER BY usos DESC, p.nome`).all(desde) as ProcLinha[];
-  return linhas.map(l => ({ id: l.id, nome: l.nome, preco: l.preco, tempoMedio: l.tempo_medio, ativo: !!l.ativo, usos: l.usos ?? 0 }));
+  return linhas.map(l => ({ id: l.id, nome: l.nome, preco: l.preco, tempoMedio: l.tempo_medio, ativo: !!l.ativo, usos: l.usos ?? 0, categoria: l.categoria ?? 'outro', cuidados: l.cuidados ?? null }));
 }
 
 export function procedimentosPorId(db: Banco, ids: string[]): ProcLinha[] {

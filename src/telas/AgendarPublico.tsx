@@ -13,7 +13,7 @@ type Mundo = 'real' | 'demo';
 interface Proc { id: string; nome: string; preco: number; tempo: number }
 interface Pagina { ativo: boolean; nome: string; whatsapp: string | null; endereco: string | null; procedimentos: Proc[] }
 interface Dia { data: string; rotulo: string; frase: string; inicios: number[] }
-interface Agendado { data: string; frase: string; inicio: number; fim: number; procedimentos: string[]; nome: string }
+interface Agendado { data: string; frase: string; inicio: number; fim: number; procedimentos: string[]; nome: string; ficha?: string | null }
 
 type Passo = 'procedimento' | 'horario' | 'dados' | 'pronto';
 
@@ -340,6 +340,12 @@ export function AgendarPublico({ mundo }: { mundo: Mundo }) {
                 <p className="pub-pronto-hora">{quando(agendado.data, agendado.frase)}, às {hh(agendado.inicio)}</p>
                 <p className="pub-texto">{listaE(agendado.procedimentos)}, até {hh(agendado.fim)}.</p>
                 {whatsPronto && <p className="pub-texto">Mande a mensagem com os dados do horário para a Rafaela no WhatsApp. Se precisar mudar ou desmarcar, é só falar com ela por lá.</p>}
+                {agendado.ficha && (
+                  <div className="pub-ficha-convite">
+                    <p className="pub-texto"><b>Falta um passo:</b> preencha sua ficha de saúde antes de vir. Leva uns 2 minutos e ajuda a Rafaela a cuidar da sua pele com segurança.</p>
+                    <a className="pub-btn largo" href={`/ficha/${mundo === 'demo' ? 'demo/' : ''}${agendado.ficha}`}>Preencher ficha de saúde</a>
+                  </div>
+                )}
                 <div className="pub-pronto-acoes">
                   {whatsPronto && <a className="pub-btn" href={whatsPronto} target="_blank" rel="noopener noreferrer">Enviar mensagem no WhatsApp</a>}
                   <button type="button" className="pub-btn secundario" onClick={recomecar}>Marcar outro horário</button>

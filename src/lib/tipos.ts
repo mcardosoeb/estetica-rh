@@ -2,6 +2,7 @@
 import type { ExpedienteDia, Intervalo } from './horarios';
 import type { StatusAtendimento } from './dia';
 import type { FonteDuracao } from './duracao';
+import type { Alerta, Categoria, ModeloTermo, NotasPele, Parametros, Respostas } from './evolucao';
 
 export type Pagamento = 'pix' | 'dinheiro' | 'cartao' | 'depois';
 export type SyncGoogle = 'local' | 'pendente' | 'ok' | 'erro';
@@ -21,6 +22,9 @@ export interface ProcedimentoDTO {
   tempoMedio: number;
   ativo: boolean;
   usos: number;
+  categoria: Categoria;
+  /** Texto de cuidados depois da sessão (null = o padrão do tipo). */
+  cuidados: string | null;
 }
 
 export interface AtendimentoDTO {
@@ -285,3 +289,84 @@ export interface ResultadosDTO {
   };
   previsto: { medidos: number; grupos: GrupoPrevistoDTO[] };
 }
+
+/* ------------------------------------------------------------------ evolução da cliente */
+
+export interface FichaDTO {
+  respostas: Respostas;
+  fototipo: number | null;
+  tipoPele: string | null;
+  peloCor: string | null;
+  peloEspessura: string | null;
+  /** 'cliente': ela mesma preencheu pelo link (precisa conferir). */
+  origem: 'app' | 'cliente';
+  conferida: boolean;
+  atualizadaEm: string;
+  vencida: boolean;
+}
+
+export interface FotoDTO { id: string; atendimentoId: string | null; area: string; data: string; largura: number; altura: number }
+
+export interface RegistroDTO {
+  id: string;
+  atendimentoId: string;
+  data: string;
+  procedimento: string;
+  area: string;
+  parametros: Parametros | null;
+  reacoes: string[];
+  dor: number | null;
+  reducao: number | null;
+  nota: string | null;
+}
+
+export interface PlanoDTO {
+  id: string;
+  area: string;
+  categoria: Categoria;
+  total: number;
+  intervaloDias: number;
+  feitasAntes: number;
+  meta: string | null;
+  ativo: boolean;
+  feitas: number;
+  proxima: string | null;
+  atrasada: boolean;
+  concluido: boolean;
+}
+
+export interface AvaliacaoDTO { id: string; data: string; notas: NotasPele; nota: string | null }
+
+export interface TermoDTO { id: string; modelo: ModeloTermo; titulo: string; assinadoEm: string; revogadoEm: string | null }
+
+export interface EvolucaoDTO {
+  clienteId: string;
+  nome: string;
+  telefone: string | null;
+  ficha: FichaDTO | null;
+  alertas: Alerta[];
+  fotos: FotoDTO[];
+  registros: RegistroDTO[];
+  planos: PlanoDTO[];
+  avaliacoes: AvaliacaoDTO[];
+  termos: TermoDTO[];
+  sessoesPorArea: { area: string; sessoes: number; ultima: string }[];
+  autorizaImagem: boolean;
+}
+
+export interface CategoriasAtendimentoDTO { categorias: Categoria[]; nomes: string[]; cuidados: string }
+
+export interface SaudeAtendimentoDTO {
+  ficha: { conferida: boolean; vencida: boolean; atualizadaEm: string } | null;
+  alertas: Alerta[];
+  categorias: Categoria[];
+  cuidados: string;
+  checagem: { mudou: boolean; texto: string | null; em: string } | null;
+  registros: RegistroDTO[];
+  ultimos: Record<string, RegistroDTO>;
+  fotos: number;
+  termosAssinados: string[];
+  posPerguntado: boolean;
+}
+
+export interface PerguntaPosDTO { atendimentoId: string; clienteId: string; cliente: string; telefone: string | null; data: string; procedimento: string }

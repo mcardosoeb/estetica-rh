@@ -6,6 +6,7 @@ import { useApp } from '@/cliente/app';
 import { centavosDeTexto, reais } from '@/lib/dinheiro';
 import type { ProcedimentoDTO } from '@/lib/tipos';
 import { Folha } from '@/componentes/Folha';
+import { CATEGORIAS, categoriaPeloNome, CUIDADOS_PADRAO, type Categoria } from '@/lib/evolucao';
 
 export function FolhaProcedimento({ id }: { id: string | null }) {
   const { fechar, mudar, avisar } = useApp();
@@ -15,18 +16,23 @@ export function FolhaProcedimento({ id }: { id: string | null }) {
   const [preco, setPreco] = useState<string | null>(null);
   const [tempo, setTempo] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [categoria, setCategoria] = useState<Categoria | null>(null);
+  const [cuidados, setCuidados] = useState<string | null>(null);
+  const [verCuidados, setVerCuidados] = useState(false);
   if (id && !atual) return <Folha titulo="Procedimento" onFechar={fechar}><p className="folha-nota">Carregando…</p></Folha>;
 
   const vNome = nome ?? atual?.nome ?? '';
   const vPreco = preco ?? (atual ? String(atual.preco / 100).replace('.', ',') : '');
   const vTempo = tempo ?? atual?.tempoMedio ?? 30;
   const centavos = centavosDeTexto(vPreco);
+  const vCategoria: Categoria = categoria ?? atual?.categoria ?? (vNome ? categoriaPeloNome(vNome) : 'outro');
+  const vCuidados = cuidados ?? atual?.cuidados ?? '';
 
   const salvar = async (ativo?: boolean) => {
     if (!vNome.trim()) return setErro('Escreva o nome do procedimento.');
     if (centavos == null) return setErro('Confira o valor (ex.: 180 ou 180,50).');
     setErro(null);
-    const corpo = { nome: vNome.trim(), preco: centavos, tempoMedio: vTempo, ativo: ativo ?? atual?.ativo ?? true };
+    const corpo = { nome: vNome.trim(), preco: centavos, tempoMedio: vTempo, ativo: ativo ?? atual?.ativo ?? true, categoria: vCategoria, cuidados: vCuidados.trim() || null };
     const r = await mudar(() => (id ? pedir(`/api/procedimentos/${id}`, { metodo: 'PATCH', corpo }) : pedir('/api/procedimentos', { metodo: 'POST', corpo })), {
       tratar: e => { if (e.codigo === 'repetido' || e.codigo === 'nome' || e.codigo === 'tempo' || e.codigo === 'preco') { setErro(e.message); return true; } return false; },
     });
@@ -57,6 +63,27 @@ export function FolhaProcedimento({ id }: { id: string | null }) {
           <button className="btn-passo" onClick={() => setTempo(Math.min(600, vTempo + 5))} aria-label="Mais 5 minutos">+</button>
         </div>
         <span className="campo-dica">É o ponto de partida. Com o tempo, o app aprende quanto cada cliente costuma levar.</span>
+      </div>
+      <div className="campo">
+        <span id="tipo-proc">Tipo</span>
+        <div className="chips-linha" role="radiogroup" aria-labelledby="tipo-proc">
+          {CATEGORIAS.map(c => (
+            <button key={c.k} role="radio" aria-checked={vCategoria === c.k} className={`chip pequeno${vCategoria === c.k ? ' ligado' : ''}`} onClick={() => setCategoria(c.k)}>{c.nome}</button>
+          ))}
+        </div>
+        <span className="campo-dica">Define os alertas da ficha de saúde, o termo e os cuidados depois da sessão.</span>
+      </div>
+      <div className="campo">
+        <span>Cuidados depois da sessão</span>
+        {verCuidados || vCuidados ? (
+          <textarea rows={7} maxLength={1500} value={vCuidados || (cuidados === null ? CUIDADOS_PADRAO[vCategoria] : '')} onChange={e => setCuidados(e.target.value)} aria-label="Cuidados depois da sessão" />
+        ) : (
+          <>
+            <p className="cuidados-previa">{CUIDADOS_PADRAO[vCategoria]}</p>
+            <button className="link-btn pequeno" onClick={() => { setCuidados(CUIDADOS_PADRAO[vCategoria]); setVerCuidados(true); }}>Escrever os meus cuidados</button>
+          </>
+        )}
+        <span className="campo-dica">Vai pronto na mensagem do WhatsApp ao finalizar.</span>
       </div>
       {erro && <p className="conflito" role="alert">{erro}</p>}
       {atual && (

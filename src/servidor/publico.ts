@@ -11,6 +11,7 @@ import type { z } from 'zod';
 import { criarAtendimento, criarCliente, ErroAgenda } from './acoes';
 import { livresDe, listarProcedimentos } from './agenda';
 import { gravarConfig, lerConfig, type Banco, type Mundo } from './banco';
+import { conviteSeFaltarFicha } from './evolucao';
 import { novoId } from './ids';
 import { registrar } from './log';
 import type { esquemaAgendarPublico, esquemaLinkAjustes } from './validacao';
@@ -130,6 +131,8 @@ const MAX_FUTUROS_POR_TELEFONE = 3;
 export interface AgendadoDTO {
   data: DataLocal;
   frase: string;
+  /** Link (token) para a cliente preencher a ficha de saúde, quando ainda não tem. */
+  ficha?: string | null;
   inicio: number;
   fim: number;
   procedimentos: string[];
@@ -167,10 +170,11 @@ export function agendarPublico(db: Banco, mundo: Mundo, agoraMs: number, e: z.in
     }, agoraMs);
     if (!criado.atendimento || criado.conflitos.length) throw new ErroAgenda('horario_ocupado', 'Esse horário acabou de ser ocupado. Escolha outro.', 409);
     db.prepare("UPDATE atendimentos SET origem = 'link', visto = 0 WHERE id = ?").run(id);
-    return criado.atendimento;
+    // cliente sem ficha de saúde: já ganha o link para preencher antes de vir
+    return { ...criado.atendimento, convite: conviteSeFaltarFicha(db, clienteId, agoraMs) };
   })();
   registrar('link:agendado', { mundo, procedimentos: procs.length, duracao });
-  return { data: r.data, frase: fraseDia(r.data, hoje), inicio: r.inicio, fim: r.fim, procedimentos: procs.map(p => p.nome), nome: nome.split(' ')[0] };
+  return { data: r.data, frase: fraseDia(r.data, hoje), inicio: r.inicio, fim: r.fim, procedimentos: procs.map(p => p.nome), nome: nome.split(' ')[0], ficha: r.convite };
 }
 
 /** Marcados pelo link que ela ainda não viu (aparecem em Hoje). */

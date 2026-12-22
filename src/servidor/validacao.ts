@@ -29,6 +29,8 @@ export const esquemaProcedimento = z.object({
   preco: zDinheiro,
   tempoMedio: zDuracao,
   ativo: z.boolean().optional(),
+  categoria: z.enum(['led', 'laser', 'facial', 'outro']).optional(),
+  cuidados: z.string().trim().max(1500).nullable().optional(),
 });
 
 export const esquemaNovoAtendimento = z.object({
@@ -111,3 +113,54 @@ export const esquemaLinkAjustes = z.object({
   /** procedimentos que não aparecem no link */
   ocultos: z.array(zId).max(200).optional(),
 });
+
+/* ------------------------------------------------------------------ evolução da cliente */
+const zTextoCurto = z.string().trim().max(120).nullable().optional();
+const zCategoria = z.enum(['led', 'laser', 'facial', 'outro']);
+const zArea = z.string().regex(/^[a-z_]{2,20}$/);
+
+export const zFicha = z.object({
+  respostas: z.record(z.string().regex(/^[a-z_]{2,30}$/), z.object({ sim: z.boolean(), detalhe: z.string().max(200).nullable().optional() })),
+  fototipo: z.number().int().min(1).max(6).nullable(),
+  tipoPele: z.string().trim().max(30).nullable(),
+  peloCor: z.string().trim().max(30).nullable(),
+  peloEspessura: z.string().trim().max(30).nullable(),
+});
+
+const zParametros = z.object({
+  energia: zTextoCurto, ponteira: zTextoCurto, passadas: z.number().int().min(0).max(50).nullable().optional(), outros: z.string().trim().max(200).nullable().optional(),
+}).nullable();
+
+const zNotasPele = z.record(z.enum(['manchas', 'acne', 'poros', 'linhas', 'oleosidade', 'flacidez', 'sensibilidade']), z.number().int().min(0).max(5));
+
+export const esquemaEvolucao = z.discriminatedUnion('acao', [
+  z.object({ acao: z.literal('ficha'), clienteId: zId, ficha: zFicha }),
+  z.object({ acao: z.literal('conferir_ficha'), clienteId: zId }),
+  z.object({ acao: z.literal('convite'), clienteId: zId }),
+  z.object({ acao: z.literal('checagem'), atendimentoId: zId, mudou: z.boolean(), texto: z.string().max(300).nullable().optional() }),
+  z.object({
+    acao: z.literal('registros'), atendimentoId: zId,
+    itens: z.array(z.object({
+      area: zArea, parametros: zParametros, reacoes: z.array(z.string().regex(/^[a-z]{2,20}$/)).max(10),
+      dor: z.number().int().min(0).max(10).nullable(), reducao: z.number().int().min(0).max(100).nullable(), nota: z.string().max(300).nullable(),
+    })).max(12),
+  }),
+  z.object({
+    acao: z.literal('plano'), id: zId.optional(), clienteId: zId, area: zArea, categoria: zCategoria,
+    total: z.number().int().min(1).max(60), intervaloDias: z.number().int().min(1).max(365), feitasAntes: z.number().int().min(0).max(60),
+    meta: z.string().trim().max(200).nullable(), ativo: z.boolean().optional(),
+  }),
+  z.object({ acao: z.literal('apagar_plano'), id: zId }),
+  z.object({ acao: z.literal('avaliacao'), id: zId.optional(), clienteId: zId, data: zData, notas: zNotasPele, nota: z.string().trim().max(300).nullable() }),
+  z.object({ acao: z.literal('apagar_avaliacao'), id: zId }),
+  z.object({ acao: z.literal('termo'), clienteId: zId, modelo: z.enum(['led', 'laser', 'facial', 'imagem']), assinatura: z.string().regex(/^[A-Za-z0-9+/=]+$/).max(100_000) }),
+  z.object({ acao: z.literal('revogar_termo'), id: zId }),
+  z.object({ acao: z.literal('pos_perguntado'), atendimentoId: zId }),
+  z.object({ acao: z.literal('area_foto'), id: zId, area: zArea }),
+  z.object({ acao: z.literal('apagar_foto'), id: zId }),
+]);
+export type AcaoEvolucao = z.infer<typeof esquemaEvolucao>;
+
+export const esquemaFichaPublica = z.object({ ficha: zFicha, site: z.string().max(200).optional() });
+
+export { zCategoria };
