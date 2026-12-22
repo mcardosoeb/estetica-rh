@@ -86,8 +86,9 @@ App de agenda para uma esteticista que trabalha sozinha. Funciona junto com o Go
   Agenda/Saúde/Evolução/Fotos/Termos (`src/telas/evolucao/`); folhas em `src/folhas/` (Ficha, Sessao, Camera, Comparar,
   Foto, Avaliacao, Plano, Termo). Finalizar não abre a sessão sozinho: caixa "Registrar a sessão" ou ação no aviso.
   Fotos ficam no banco, então a cópia de segurança já leva tudo.
-- Cópia de antes da evolução (22/12): branch `app-v1` em e7d83eb (o que está publicado) e arquivo git bundle na pasta
-  do projeto (`agenda/copia-codigo/`). O trabalho novo está em `claude/project-thread-joxvd0` até o dono autorizar publicar.
+- Cópia de antes da evolução (22/12): commit e7d83eb (última versão publicada antes dela) e arquivo git bundle na pasta
+  do projeto (`agenda/copia-codigo/`). A evolução foi publicada em 22/12 (23c03f9, `app-v1`), autorizada pelo dono.
+  Voltar o código não desfaz a migração 4: para voltar também os dados, restaurar a cópia de segurança que ele baixou antes.
 
 - Tela fixa (dono, 20/12): sem zoom de pinça, toque duplo ou Ctrl (viewport `maximumScale: 1`, `touch-action: manipulation`,
   `TravaZoom.tsx` no layout raiz, vale também para `/agendar`).
